@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Label, Progress, Tactile } from '../../design-system/components';
@@ -61,7 +61,7 @@ export default function CountryPassportScreen() {
   const [width, setWidth] = useState(Math.min(window.width, 480));
   const [page, setPage] = useState(0);
   const pageRef = useRef(0);
-  const pager = useRef<ScrollView>(null);
+  const pager = useRef<ScrollViewInstance>(null);
   const [selected, setSelected] = useState<{ city: PassportCity; stamp: Stamp } | null>(null);
   const close = () => setSelected(null);
   useEffect(() => { pager.current?.scrollTo({ x: pageRef.current * width, animated: false }); }, [width]);
