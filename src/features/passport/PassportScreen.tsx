@@ -29,6 +29,11 @@ export default function PassportScreen() {
           <View style={styles.stats}>{[[visited.length, 'país'], [cities.length, 'cidades'], [earned, 'stamps']].map(([value, label]) => <View key={label} style={styles.stat}><Label variant="heading" style={styles.gold}>{value}</Label><Label variant="small" style={styles.coverCopy}>{label}</Label></View>)}</View>
         </View>
       </View>
+      <Tactile accessibilityLabel="Abrir protótipo da coleção de badges" onPress={() => router.push('/passaporte/colecao')} style={styles.prototypeLink}>
+        <Icon name="passport" size={20} color={colors.violetDark} />
+        <Label style={{ flex: 1, fontFamily: fonts.bold, color: colors.violetDark }}>Protótipo: coleção de badges</Label>
+        <Icon name="chevron" size={16} color={colors.violetDark} />
+      </Tactile>
       <View style={styles.tabs}>
         {(['visited', 'explore'] as const).map(value => <Tactile key={value} accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)} style={[styles.tab, tab === value && styles.activeTab]}><Label style={{ fontFamily: fonts.bold, color: tab === value ? colors.violetDark : colors.muted }}>{value === 'visited' ? 'Já visitei' : 'Quero conhecer'}</Label></Tactile>)}
       </View>
@@ -72,4 +77,5 @@ const styles = StyleSheet.create({
   country: { flexDirection: 'row', padding: 14, gap: 12, backgroundColor: colors.surface, borderColor: colors.line, alignItems: 'center' },
   flag: { backgroundColor: '#F5F0E6', width: 54, height: 66, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   footer: { color: colors.muted, textAlign: 'center', paddingVertical: 12 },
+  prototypeLink: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, backgroundColor: colors.lavender, borderColor: colors.violetEdge, marginTop: 4 },
 });

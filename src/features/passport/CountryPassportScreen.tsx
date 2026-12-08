@@ -6,8 +6,8 @@ import { Button, Label, Progress, Tactile } from '../../design-system/components
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts } from '../../design-system/tokens';
 import { isEarned, passportCountries, PassportCity, Stamp } from './demo';
-import { StampMark } from './StampMark';
-import { IllustratedStamp, isIllustrated } from './IllustratedStamp';
+import { BadgeMedallion, badgeStateLabel } from './BadgeMedallion';
+import { badgeState } from './badgeCollection';
 import { passportStyles } from './PassportScreen';
 
 function CityPage({ city, number, onSelect }: { city: PassportCity; number: number; onSelect: (stamp: Stamp) => void }) {
@@ -23,17 +23,13 @@ function CityPage({ city, number, onSelect }: { city: PassportCity; number: numb
       <View style={styles.pageStatus}><Icon name={city.visited ? 'check' : 'lock'} size={16} color={city.visited ? colors.greenInk : colors.muted} /><Label variant="small" style={{ color: city.visited ? colors.greenInk : colors.muted }}>{city.visited ? `${city.places.length} lugares visitados · ${earned} ${earned === 1 ? 'stamp conquistado' : 'stamps conquistados'}` : 'Ainda não visitada · sua coleção começa aqui'}</Label></View>
       <View style={styles.rule} />
       <View style={styles.stamps}>
-        {city.stamps.map((stamp, index) => {
-          const unlocked = isEarned(stamp);
-          const ink = unlocked ? stamp.color : '#99958E';
-          const illustrated = isIllustrated(stamp.kind);
-          return <View key={stamp.kind} style={{ width: fontScale > 1.3 ? '100%' : '47%', transform: [{ rotate: `${index % 2 ? 3 : -3}deg` }] }}>
-            <Tactile onPress={() => onSelect(stamp)} accessibilityLabel={`${stamp.name}. ${unlocked ? 'Conquistado' : 'Bloqueado'}. Ver stamp`} style={[styles.stamp, { borderColor: ink, borderStyle: unlocked ? 'solid' : 'dashed', borderRadius: index % 3 === 0 ? 60 : index % 3 === 1 ? 16 : 30, backgroundColor: unlocked ? `${stamp.color}0A` : '#ECE9E333' }, illustrated && styles.illustratedStamp]}>
-              {isIllustrated(stamp.kind) ? <IllustratedStamp kind={stamp.kind} earned={unlocked} /> : <>
-                <StampMark kind={stamp.kind} color={ink} />
-                <Label style={[styles.stampName, { color: ink }]}>{stamp.name}</Label>
-              </>}
-              <View style={styles.stampStatus}><Icon name={unlocked ? 'check' : 'lock'} size={11} color={ink} /><Label style={[styles.stampCaption, { color: ink }]}>{unlocked ? 'CONQUISTADO' : 'POR DESCOBRIR'}</Label></View>
+        {city.stamps.map(stamp => {
+          const state = badgeState(stamp);
+          return <View key={stamp.kind} style={{ width: fontScale > 1.3 ? '100%' : '47%' }}>
+            <Tactile onPress={() => onSelect(stamp)} accessibilityLabel={`${stamp.name}. ${badgeStateLabel[state]}. Ver badge`} style={styles.stamp}>
+              <BadgeMedallion stamp={stamp} size={76} />
+              <Label style={[styles.stampName, state === 'not-started' && { color: colors.muted }]}>{stamp.name}</Label>
+              <Label style={[styles.stampCaption, { color: state === 'earned' ? colors.greenInk : state === 'in-progress' ? stamp.color : '#99958E' }]}>{badgeStateLabel[state].toUpperCase()}</Label>
             </Tactile>
           </View>;
         })}
@@ -94,7 +90,7 @@ export default function CountryPassportScreen() {
           <View style={styles.sheetHeader}><Label variant="eyebrow" style={{ color: colors.violet }}>{selected?.city.name.toUpperCase()} · STAMPS</Label><Tactile accessibilityLabel="Fechar" onPress={close} style={styles.back}><Icon name="close" size={20} /></Tactile></View>
           <ScrollView contentContainerStyle={styles.details}>
             {selected && <>
-              {isIllustrated(selected.stamp.kind) ? <IllustratedStamp kind={selected.stamp.kind} earned={isEarned(selected.stamp)} height={200} /> : <StampMark kind={selected.stamp.kind} color={isEarned(selected.stamp) ? selected.stamp.color : '#99958E'} size={64} />}
+              <View style={{ alignItems: 'center', paddingVertical: 8 }}><BadgeMedallion stamp={selected.stamp} size={128} /></View>
               <Label variant="heading" accessibilityRole="header">{selected.stamp.name}</Label>
               <Label style={{ color: isEarned(selected.stamp) ? colors.greenInk : colors.muted }}>{isEarned(selected.stamp) ? 'Esse stamp já faz parte da sua história!' : 'Uma nova conquista espera por você.'}</Label>
               <Label style={{ color: colors.muted }}>{selected.stamp.rule}</Label>
@@ -121,11 +117,9 @@ const styles = StyleSheet.create({
   pageStatus: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 5, marginTop: 14 },
   rule: { height: 1, backgroundColor: '#E5DAC4', marginVertical: 22 },
   stamps: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 26, paddingVertical: 6 },
-  stamp: { borderWidth: 2, borderBottomWidth: 2, borderStyle: 'dashed', paddingHorizontal: 8, paddingVertical: 16, minHeight: 140, gap: 7 },
-  illustratedStamp: { borderWidth: 0, borderBottomWidth: 0, backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: 0, gap: 3 },
-  stampName: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, textAlign: 'center' },
-  stampStatus: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, flexWrap: 'wrap' },
-  stampCaption: { fontFamily: fonts.bold, fontSize: 7, lineHeight: 11, letterSpacing: 0.3 },
+  stamp: { borderWidth: 0, borderBottomWidth: 0, backgroundColor: 'transparent', alignItems: 'center', paddingVertical: 6, gap: 6 },
+  stampName: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, textAlign: 'center', color: '#514366', marginTop: 4 },
+  stampCaption: { fontFamily: fonts.bold, fontSize: 9, lineHeight: 12, letterSpacing: 0.8 },
   placesToggle: { borderWidth: 0, borderBottomWidth: 0, flexDirection: 'row', gap: 8, paddingVertical: 8 },
   places: { gap: 14, paddingVertical: 12 }, place: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pageNumber: { color: '#A18E70', textAlign: 'center', fontSize: 9, letterSpacing: 2, marginTop: 24 },
