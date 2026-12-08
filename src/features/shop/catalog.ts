@@ -1,7 +1,8 @@
 export type HatStyle = 'cap' | 'beret' | 'explorer';
-export type Appearance = { shirt: string; backpack: string; hat: { style: HatStyle; color: string } };
+export type GearCategory = 'shirt' | 'hat' | 'backpack' | 'flag';
+export type Appearance = { shirt: string; backpack: string; hat: { style: HatStyle; color: string }; flag: string | null };
 export type Milestone = { scope: 'city' | 'country'; place: string; kind: 'visit' | 'progress'; target: number };
-export type Gear = { id: string; name: string; category: 'shirt' | 'hat' | 'backpack'; color: string; hatStyle?: HatStyle; price: number; rule?: Milestone; description: string };
+export type Gear = { id: string; name: string; category: GearCategory; color: string; hatStyle?: HatStyle; price: number; rule?: Milestone; description: string };
 export type TravelProgress = Record<string, { visited: boolean; completed: number; total: number }>;
 export const catalog: Gear[] = [
   { id: 'cap', name: 'Boné de partida', category: 'hat', color: '#83BE52', hatStyle: 'cap', price: 0, description: 'Toda aventura começa com um primeiro passo.' },
@@ -18,6 +19,7 @@ export const catalog: Gear[] = [
   { id: 'france', name: 'Camiseta bonjour', category: 'shirt', color: '#426AA6', price: 0, rule: { scope: 'city', place: 'Paris', kind: 'visit', target: 1 }, description: 'Seu primeiro encontro com a Cidade Luz.' },
   { id: 'explorer', name: 'Chapéu explorador', category: 'hat', color: '#C19A68', hatStyle: 'explorer', price: 0, rule: { scope: 'country', place: 'Portugal', kind: 'progress', target: 50 }, description: 'Metade das cidades do catálogo de Portugal concluídas.' },
   { id: 'goldbag', name: 'Mochila de ouro', category: 'backpack', color: '#CBA02F', price: 0, rule: { scope: 'country', place: 'Portugal', kind: 'progress', target: 100 }, description: 'Todas as cidades do catálogo de Portugal. Uma conquista de ouro.' },
+  { id: 'portugal-flag', name: 'Bandeirinha de Portugal', category: 'flag', color: '#046A38', price: 0, rule: { scope: 'country', place: 'Portugal', kind: 'progress', target: 100 }, description: 'Complete todas as cidades de Portugal e leve a bandeirinha na mão.' },
 ];
 export function ruleProgress(rule: Milestone, travel: TravelProgress) {
   const place = travel[`${rule.scope}:${rule.place}`];
@@ -35,7 +37,7 @@ export function requirement(item: Gear) {
   if (rule.scope === 'country') return `Conclua ${rule.target}% das cidades de ${rule.place}`;
   return rule.target === 100 ? `Complete ${rule.place}` : `Complete ${rule.target}% de ${rule.place}`;
 }
-export type Wardrobe = { balance: number; owned: string[]; equipped: Record<Gear['category'], string> };
+export type Wardrobe = { balance: number; owned: string[]; equipped: Record<Exclude<Gear['category'], 'flag'>, string> & Partial<Record<'flag', string>> };
 export const initialWardrobe: Wardrobe = { balance: 400, owned: ['cap', 'uva', 'forest', 'terra', 'bag'], equipped: { hat: 'cap', shirt: 'uva', backpack: 'bag' } };
 export function acquire(state: Wardrobe, id: string, travel: TravelProgress): Wardrobe {
   const item = catalog.find((gear) => gear.id === id);
@@ -48,8 +50,18 @@ export function equip(state: Wardrobe, id: string): Wardrobe {
   return { ...state, equipped: { ...state.equipped, [item.category]: id } };
 }
 export function appearance(state: Wardrobe, preview?: Gear): Appearance {
-  const items = Object.values(state.equipped).map((id) => catalog.find((item) => item.id === id)!);
-  if (preview) items[items.findIndex((item) => item.category === preview.category)] = preview;
-  const hat = items.find((item) => item.category === 'hat')!;
-  return { shirt: items.find((item) => item.category === 'shirt')!.color, backpack: items.find((item) => item.category === 'backpack')!.color, hat: { style: hat.hatStyle!, color: hat.color } };
+  function itemFor(category: Gear['category']) {
+    const id = preview?.category === category ? preview.id : state.equipped[category];
+    return id ? catalog.find((item) => item.id === id) : undefined;
+  }
+  const hat = itemFor('hat')!;
+  const shirt = itemFor('shirt')!;
+  const backpack = itemFor('backpack')!;
+  const flag = itemFor('flag');
+  return {
+    shirt: shirt.color,
+    backpack: backpack.color,
+    hat: { style: hat.hatStyle!, color: hat.color },
+    flag: flag?.id ?? null,
+  };
 }

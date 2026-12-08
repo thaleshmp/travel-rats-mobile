@@ -18,6 +18,15 @@ test('city and country thresholds are independent; visits unlock visit rewards',
   travel['country:Portugal'].completed = 4;
   assert.equal(isUnlocked(item('goldbag'), travel), true);
 });
+test('Portugal flag stays locked until every catalog city is complete', () => {
+  const flag = item('portugal-flag');
+  assert.ok(flag, 'Portugal flag should be in the shop catalog');
+  assert.equal(flag.category, 'flag');
+  assert.equal(flag.price, 0);
+  assert.equal(isUnlocked(flag, { 'country:Portugal': { visited: true, completed: 3, total: 4 } }), false);
+  assert.equal(isUnlocked(flag, { 'country:Portugal': { visited: true, completed: 4, total: 4 } }), true);
+});
+
 test('buy once, reject unaffordable and locked acquisitions, never debit twice', () => {
   const bought = acquire(initialWardrobe, 'ocean', {});
   assert.equal(bought.balance, 250);
@@ -35,6 +44,15 @@ test('equipment requires ownership and preview never changes saved appearance', 
   assert.equal(appearance(wearing).hat.style, 'cap');
   assert.equal(wearing.equipped.shirt, initialWardrobe.equipped.shirt);
 });
+test('the Portugal flag appears in a preview and after equipping, but not by default', () => {
+  const flag = item('portugal-flag');
+  assert.equal(appearance(initialWardrobe).flag, null);
+  assert.equal(appearance(initialWardrobe, flag).flag, 'portugal-flag');
+  const travel = { 'country:Portugal': { visited: true, completed: 4, total: 4 } };
+  const owned = acquire(initialWardrobe, 'portugal-flag', travel);
+  assert.equal(appearance(equip(owned, 'portugal-flag')).flag, 'portugal-flag');
+});
+
 test('milestone reward is free, claimable once, and can be equipped', () => {
   const travel = { 'country:Portugal': { visited: true, completed: 0, total: 4 } };
   const claimed = acquire(initialWardrobe, 'portugal', travel);
