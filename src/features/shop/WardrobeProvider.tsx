@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useContext, useState } from 'react';
-import { spots, visited } from '../itinerary/demo';
+import { spots, visited } from '../../demo/travel';
 import { acquire, equip, initialWardrobe, TravelProgress, Wardrobe } from './catalog';
 // Session-only demo. Production rewards and spending must be validated by the server.
 export const demoTravel: TravelProgress = {

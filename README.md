@@ -17,33 +17,38 @@ Entregar, para uma cidade inicial (Lisboa), o ciclo completo: entrar no app, abr
 ## Estado atual observado
 
 - Home, roteiro, passaporte e lojinha têm telas navegáveis, mas usam dados locais de demonstração.
-- O check-in real ainda não está ligado a GPS nem ao backend.
+- O repositório `api` contém um esqueleto Express/Supabase e será a fronteira do produto; ainda não está ligado ao mobile, mas o build da API passa após alinhar o `tsconfig` com TypeScript 7.
+- A configuração gerada pela Supabase CLI foi removida; o plano usa migrations SQL versionadas no repo `api` com runner próprio (a implementar).
+- O projeto cloud `travel-rats` que encontramos estava inativo; não foi vinculado nem alterado. Ainda falta decidir se reativá-lo ou criar um projeto de desenvolvimento novo.
+- O check-in real ainda não está ligado a GPS nem à API.
 - Saldo, inventário e equipamento da lojinha duram apenas a sessão.
 - A bandeirinha de Portugal já existe como item de demonstração; seu desbloqueio ainda depende do `demoTravel`, não do progresso real da conta.
 - O desenho do passaporte e os dados usados pela lojinha ainda precisam compartilhar uma fonte única para a lista e conclusão das cidades de Portugal.
 
 ---
 
-## P0 — Fundação e integração com Supabase
+## P0 — Fundação da API e configuração do Supabase
 
-**Objetivo:** deixar o app e o backend prontos para trocar dados reais com segurança.
+**Objetivo:** estabelecer a API como fronteira do produto e configurar Supabase como primeiro provedor substituível, sem depender da Supabase CLI.
 
 ### Tarefas
 
-- [ ] **P0.1 — Confirmar o backend existente.** Verificar o repositório irmão `travel-rats-supabase`, acesso ao projeto, ambiente local e instruções de desenvolvimento.
-- [ ] **P0.2 — Preparar o Supabase local e os ambientes.** Configurar desenvolvimento e preview; documentar variáveis necessárias sem incluir chaves secretas no app ou no Git.
-- [ ] **P0.3 — Criar o cliente Supabase no mobile.** Conectar o app usando apenas configuração pública apropriada para cliente; manter regras privilegiadas no backend.
-- [ ] **P0.4 — Definir migrations, RLS e testes.** Estabelecer o fluxo de migrations e validar as políticas no repositório Supabase.
-- [ ] **P0.5 — Gerar e sincronizar os tipos do banco.** Adicionar/validar o comando de geração de tipos e documentar quando regenerá-los.
-- [ ] **P0.6 — Preparar verificações automáticas.** Typecheck e testes do mobile; lint/testes de banco no repositório Supabase.
+- [ ] **P0.1 — Reaproveitar e preparar o repositório `api`.** Confirmar o serviço existente, contrato mobile↔API e limites entre rotas, casos de uso e adaptadores.
+- [ ] **P0.2 — Criar/ativar o projeto Supabase de desenvolvimento pelo Dashboard.** Escolher região, definir senha forte do banco e guardar credenciais num gestor de segredos; não colar segredos no chat nem no Git.
+- [ ] **P0.3 — Configurar manualmente o projeto Supabase.** Habilitar PostGIS; rever schemas expostos, RLS e permissões; configurar Auth URLs/provedores quando a etapa de autenticação começar.
+- [ ] **P0.4 — Criar migrations homemade e runner versionado.** Guardar SQL imutável em `api/db/migrations/`; criar ledger de versões/checksums e runner com lock e transação por migration (`api/scripts/db/migrate.ts`). Não usar `supabase init`, `supabase start` ou `supabase db push`.
+- [ ] **P0.5 — Definir conexão de migrations e ambientes.** Usar `DATABASE_URL` só no servidor/runner; conexão direta quando disponível ou Session Pooler em rede IPv4; separar desenvolvimento e produção.
+- [ ] **P0.6 — Criar os adaptadores de infraestrutura da API.** Manter SDK/queries/credenciais Supabase somente nos adaptadores e no composition root.
+- [ ] **P0.7 — Definir o contrato HTTP e cliente do mobile.** Documentar endpoints/DTOs (OpenAPI ou equivalente); mobile não recebe SDK nem credenciais Supabase.
+- [ ] **P0.8 — Configurar verificações.** Testes unitários com fakes; testes de integração das migrations num projeto de desenvolvimento; typecheck/build/test no mobile e API.
 
 ### Critérios de aceite
 
-- O app conecta ao ambiente de desenvolvimento sem segredo privilegiado embutido no bundle.
-- Migrations podem ser aplicadas de forma reproduzível em um banco local limpo.
-- As políticas RLS têm testes para acesso permitido e negado.
-- Os tipos do mobile são gerados do schema atual e não exigem edição manual.
-- As verificações locais passam nos dois repositórios.
+- O mobile só depende da URL e contrato da API; não contém chave, SDK ou tipo de banco Supabase.
+- Todas as mudanças de schema estão versionadas e um ambiente de desenvolvimento pode ser reconstruído seguindo a sequência de migrations.
+- O runner impede concorrência, registra checksums e não reaplica migrations já executadas.
+- Nenhuma credencial de serviço está no Git ou no bundle mobile.
+- Typecheck/build e testes do mobile/API passam; migrations foram aplicadas e verificadas num projeto de desenvolvimento, não no projeto de produção.
 
 ---
 
@@ -53,12 +58,12 @@ Entregar, para uma cidade inicial (Lisboa), o ciclo completo: entrar no app, abr
 
 ### Tarefas
 
-- [ ] **P1.1 — Criar `profiles` e regras de acesso.** Associar perfil a `auth.users`; incluir nome de exibição e avatar opcional; definir RLS.
-- [ ] **P1.2 — Implementar login por e-mail.** Escolher magic link ou OTP e completar o fluxo de entrada/retorno por deep link.
-- [ ] **P1.3 — Implementar Apple e Google Sign-In.** Configurar provedores e credenciais de desenvolvimento/produção.
-- [ ] **P1.4 — Persistir e restaurar a sessão.** Configurar armazenamento seguro compatível com o app e renovação da sessão.
+- [ ] **P1.1 — Criar `profiles` e regras de acesso.** Associar perfil a `auth.users`; incluir nome de exibição e avatar opcional; configurar autorização na API e RLS como defesa em profundidade.
+- [ ] **P1.2 — Implementar login por e-mail.** Escolher magic link ou OTP por trás da porta de autenticação e completar o fluxo de entrada/retorno por deep link.
+- [ ] **P1.3 — Implementar Apple e Google Sign-In.** Configurar os provedores iniciais sem expor detalhes Supabase ao contrato do mobile.
+- [ ] **P1.4 — Persistir e restaurar a sessão.** Definir contrato de sessão/tokens da API, armazenamento seguro compatível com o app e renovação.
 - [ ] **P1.5 — Criar onboarding e estados de autenticação.** Welcome, login, completar nome/avatar, carregamento e erros.
-- [ ] **P1.6 — Proteger as rotas.** Separar rotas autenticadas e não autenticadas; permitir sair da conta.
+- [ ] **P1.6 — Proteger as rotas.** Separar rotas autenticadas e não autenticadas usando o estado de sessão da API; permitir sair da conta.
 
 ### Critérios de aceite
 
@@ -76,13 +81,13 @@ Entregar, para uma cidade inicial (Lisboa), o ciclo completo: entrar no app, abr
 
 ### Tarefas
 
-- [ ] **P2.1 — Definir o modelo de conteúdo.** Criar migrations para cidades, spots e roteiro ordenado; incluir coordenadas, copy, peso/obrigatoriedade e raio de check-in.
-- [ ] **P2.2 — Habilitar geodados.** Configurar PostGIS e índices espaciais necessários.
-- [ ] **P2.3 — Criar leitura segura do conteúdo.** Definir políticas de leitura para usuários autenticados e bloquear escrita pública de conteúdo curado.
+- [ ] **P2.1 — Definir o modelo de conteúdo.** Criar migrations versionadas no repo `api` para cidades, spots e roteiro ordenado; incluir coordenadas, copy, peso/obrigatoriedade e raio de check-in.
+- [ ] **P2.2 — Habilitar geodados no primeiro adaptador.** Configurar PostGIS e índices espaciais no projeto Supabase.
+- [ ] **P2.3 — Criar leitura segura do conteúdo.** Expor endpoints da API para usuários autorizados e bloquear escrita pública; usar RLS/permissões do banco em defesa de profundidade.
 - [ ] **P2.4 — Curar e inserir Lisboa.** Preparar cerca de 12–15 spots, verificar coordenadas e copy, e publicar como seed versionado.
-- [ ] **P2.5 — Criar camada de consultas no app.** Buscar cidade, roteiro e detalhe de spot; tratar loading, vazio e erro.
+- [ ] **P2.5 — Criar camada de consultas no app.** Criar endpoints/DTOs na API e hooks mobile sobre o cliente HTTP; tratar loading, vazio e erro.
 - [ ] **P2.6 — Ligar Home e roteiro aos dados reais.** Remover dependência das fixtures em telas de produto; manter a versão simples do caminho como fluxo principal do MVP.
-- [ ] **P2.7 — Implementar detalhe do spot e mapa.** Adicionar o mapa atrás de um componente isolado para permitir substituição futura.
+- [ ] **P2.7 — Implementar detalhe do spot e mapa.** Buscar detalhe via API e adicionar o mapa atrás de um componente isolado para permitir substituição futura.
 
 ### Critérios de aceite
 
@@ -103,10 +108,10 @@ Entregar, para uma cidade inicial (Lisboa), o ciclo completo: entrar no app, abr
 - [ ] **P3.1 — Decidir e documentar as regras de check-in.** Confirmar raio padrão, variação por spot, tratamento de baixa precisão e regra para spots obrigatórios.
 - [ ] **P3.2 — Implementar permissão de localização.** Exibir pré-prompt, solicitar permissão em contexto, e tratar negada/restrita.
 - [ ] **P3.3 — Mostrar proximidade no app.** Calcular distância em linha reta e explicar quando o usuário está longe; deixar claro que não é rota a pé.
-- [ ] **P3.4 — Criar tabelas de check-in e pontos.** Registrar check-ins e eventos de pontos; impedir duplicidade por usuário/spot.
-- [ ] **P3.5 — Criar RPC transacional `do_checkin`.** Validar distância com PostGIS, gravar o check-in, conceder pontos e atualizar progresso em uma operação segura.
+- [ ] **P3.4 — Criar tabelas de check-in e pontos.** Versionar migrations no repo `api`; impedir duplicidade por usuário/spot.
+- [ ] **P3.5 — Criar o caso de uso de check-in na API.** Validar distância usando o adaptador geoespacial Supabase/PostGIS, persistir check-in e pontos de forma transacional e retornar DTO independente do banco.
 - [ ] **P3.6 — Criar progresso e badges da cidade.** Conceder badge inicial no primeiro check-in e ouro ao concluir todos os spots obrigatórios.
-- [ ] **P3.7 — Conectar o botão de check-in.** Ligar interface à RPC e apresentar estados de sucesso, fora do raio, já visitado, permissão negada e falha de rede.
+- [ ] **P3.7 — Conectar o botão de check-in.** Ligar interface ao endpoint da API e apresentar estados de sucesso, fora do raio, já visitado, permissão negada e falha de rede.
 - [ ] **P3.8 — Adicionar celebrações e eventos.** Haptics/animação após sucesso; instrumentar eventos do funil depois de definir a ferramenta de analytics.
 
 ### Critérios de aceite

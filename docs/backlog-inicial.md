@@ -4,7 +4,9 @@ Ordem por dependência (E0 → E1 → …). Cada item tem estimativa T-shirt e `
 Como montar o Linear: `linear-setup.md`.
 
 **Estimativas T-shirt:** `XS` ≈ 2h · `S` ≈ 4h · `M` ≈ 8h · `L` ≈ 16h.
-**Áreas:** `mobile` · `supabase` · `design` · `infra` · `curadoria`.
+**Áreas:** `mobile` · `api` · `design` · `infra` · `curadoria`.
+
+Arquitetura vigente: mobile → API própria → adaptadores de infraestrutura; Supabase é o primeiro provedor. O ADR `0002-api-layer-and-infrastructure-abstraction.md` supersede o acesso direto descrito em `adr/0001`.
 
 ---
 
@@ -15,14 +17,14 @@ chega no TestFlight/Play. **De-riscar antes de qualquer feature.**
 
 | # | Tarefa | Est. | Área |
 | --- | --- | --- | --- |
-| E0-1 | Criar repo `travel-rats-supabase`: `supabase init`, `config.toml`, `supabase start` local (Docker) rodando | S | supabase |
-| E0-2 | Criar projeto Supabase (cloud), região São Paulo, RLS automática ON, expose ON; `supabase link` | XS | supabase |
-| E0-3 | Scaffold Expo app: `create-expo-app` (TS), Expo Router, estrutura de pastas (`app/`, `src/components`, `src/lib`, `src/features`, `src/theme`) | M | mobile |
-| E0-4 | Config de qualidade: `tsconfig` strict, ESLint (config Expo) + Prettier, `lint`/`typecheck`/`test` scripts | S | infra |
-| E0-5 | `src/lib/supabase.ts` (cliente) + config de env via `app.config.ts` + `.env` + EAS secrets | S | mobile |
-| E0-6 | Script `npm run gen:types` (`supabase gen types typescript --linked` → `src/types/database.types.ts`), commitar o arquivo | XS | infra |
-| E0-7 | GitHub Actions no `mobile`: typecheck + lint + test + checar `gen:types` atualizado | S | infra |
-| E0-8 | GitHub Actions no `travel-rats-supabase`: `supabase db lint` + testes pgTAP (esqueleto) | S | infra |
+| E0-1 | Reaproveitar repo `api`: criar a separação rotas → casos de uso → portas/adaptadores; documentar contrato HTTP | M | api |
+| E0-2 | Criar/ativar projeto Supabase de desenvolvimento no Dashboard; escolher região e guardar database password/keys em cofre de segredos | S | api |
+| E0-3 | Migrations SQL versionadas em `api/db/migrations/` + runner próprio Node/`pg` (ledger, checksum, lock, transaction); sem Supabase CLI | M | api |
+| E0-4 | Config de qualidade mobile + API: typecheck, lint, testes e scripts de execução | S | infra |
+| E0-5 | Cliente HTTP no mobile (`src/lib/api.ts`) + cliente Supabase apenas no adaptador servidor; env/secrets só no backend | S | mobile |
+| E0-6 | Contrato HTTP (OpenAPI ou equivalente) para tipos mobile; tipos gerados do banco ficam internos à API | S | api |
+| E0-7 | GitHub Actions no `mobile`: typecheck + lint + testes + validação do contrato HTTP | S | infra |
+| E0-8 | GitHub Actions no `api`: build + testes unitários/integração + lint de migrations e testes de banco | S | infra |
 | E0-9 | Projeto EAS, perfis `development`/`preview`/`production`, primeiro dev build iOS+Android | M | infra |
 | E0-10 | **Marco:** app "hello world" no TestFlight e no Play internal testing | S | infra |
 | E0-11 | Sentry (RN) + PostHog (RN) plugados, evento de teste chegando | S | mobile |
@@ -50,13 +52,13 @@ Objetivo: dá pra montar tela nova só compondo componentes, com o feel Duolingo
 
 | # | Tarefa | Est. | Área |
 | --- | --- | --- | --- |
-| E2-1 | Migration: `profiles` (id → auth.users, display_name, avatar_url, created_at) + trigger `handle_new_user` | S | supabase |
-| E2-2 | RLS de `profiles`: dono lê/edita o seu; leitura pública dos campos do cartão de visita | S | supabase |
-| E2-3 | pgTAP: testes das policies de `profiles` | S | supabase |
-| E2-4 | Supabase Auth: e-mail (magic link ou OTP) ponta a ponta | M | mobile |
-| E2-5 | Sign in with Apple (config plugin + Apple Developer) | M | mobile |
-| E2-6 | Sign in with Google (config plugin + OAuth clients) | M | mobile |
-| E2-7 | Sessão persistida em MMKV + auto-refresh; `AuthProvider` + hook `useSession` | S | mobile |
+| E2-1 | Migration: `profiles` (id → auth.users, display_name, avatar_url, created_at) + trigger `handle_new_user` | S | api |
+| E2-2 | Autorização de `profiles`: API permite ao usuário ler/editar o próprio perfil; RLS limita acesso no banco como defesa de profundidade | S | api |
+| E2-3 | Testes de autorização da API e pgTAP para policies de `profiles` | S | api |
+| E2-4 | Login por e-mail (magic link ou OTP) pelo contrato da API, ponta a ponta | M | mobile |
+| E2-5 | Sign in with Apple via adaptador de identidade + configuração de provedor | M | api |
+| E2-6 | Sign in with Google via adaptador de identidade + configuração de provedor | M | api |
+| E2-7 | Sessão API persistida em armazenamento seguro + refresh/renovação | S | mobile |
 | E2-8 | Guarda de rota no Expo Router: `(auth)` vs `(app)`; deep link do magic link | S | mobile |
 | E2-9 | Telas: Welcome, Sign in, Onboarding (nome + avatar opcional) | M | design |
 
@@ -68,15 +70,15 @@ Pode andar em paralelo a E1/E2.
 
 | # | Tarefa | Est. | Área |
 | --- | --- | --- | --- |
-| E3-1 | Habilitar PostGIS; convenções de migration (nome, 1 assunto por arquivo) | XS | supabase |
-| E3-2 | Migration: `cities` (nome, país, slug, centro `geography(Point)`, ponto de entrada aeroporto/centro, badge asset key) | S | supabase |
-| E3-3 | Migration: `spots` (city_id, nome, descrição/copy, `location geography(Point)`, peso `int`, `obrigatorio bool` gerado do peso vs limiar, icon_key, raio_checkin_m) | M | supabase |
-| E3-4 | Migration: `itineraries` (preset por cidade, versão) + `itinerary_spots` (ordem) | S | supabase |
-| E3-5 | Índice GiST em `spots.location` e `cities.center` | XS | supabase |
-| E3-6 | RLS: leitura de `cities`/`spots`/`itineraries` para usuário autenticado; escrita bloqueada (curadoria via service role) | S | supabase |
-| E3-7 | View/RPC `get_city_path(city_id)` — spots do preset em ordem, com flag obrigatório | S | supabase |
-| E3-8 | `seed.sql`: 1 cidade + ~12–15 spots **manual/placeholder** (troca pela curadoria depois) | M | curadoria |
-| E3-9 | `npm run gen:types` + commit no `mobile` | XS | infra |
+| E3-1 | Habilitar PostGIS; convenções de migration (nome, 1 assunto por arquivo) | XS | api |
+| E3-2 | Migration: `cities` (nome, país, slug, centro `geography(Point)`, ponto de entrada aeroporto/centro, badge asset key) | S | api |
+| E3-3 | Migration: `spots` (city_id, nome, descrição/copy, `location geography(Point)`, peso `int`, `obrigatorio bool` gerado do peso vs limiar, icon_key, raio_checkin_m) | M | api |
+| E3-4 | Migration: `itineraries` (preset por cidade, versão) + `itinerary_spots` (ordem) | S | api |
+| E3-5 | Índice GiST em `spots.location` e `cities.center` | XS | api |
+| E3-6 | RLS: leitura de `cities`/`spots`/`itineraries` para usuário autenticado; escrita bloqueada (curadoria via service role) | S | api |
+| E3-7 | Endpoint API `GET /cities/:id/path` — spots do preset em ordem, com flag obrigatório | M | api |
+| E3-8 | Seed versionado via API repo: 1 cidade + ~12–15 spots **manual/placeholder** (troca pela curadoria depois) | M | curadoria |
+| E3-9 | Tipos do contrato HTTP gerados/validados para o mobile; tipos de banco ficam internos à API | S | infra |
 
 ---
 
@@ -84,7 +86,7 @@ Pode andar em paralelo a E1/E2.
 
 | # | Tarefa | Est. | Área |
 | --- | --- | --- | --- |
-| E4-1 | Camada de dados no app: TanStack Query + hooks (`useCities`, `useCityPath`, `useSpot`) sobre `supabase-js` | M | mobile |
+| E4-1 | Camada de dados no app: TanStack Query + hooks (`useCities`, `useCityPath`, `useSpot`) sobre o cliente HTTP da API | M | mobile |
 | E4-2 | Tela **Lista de cidades** (card por cidade, estado da badge, progresso) | M | design |
 | E4-3 | Tela **Home da cidade** (progresso x/y, badge prata/ouro, CTA "abrir caminho") | M | design |
 | E4-4 | Tela **Caminho — versão simples**: lista vertical de cards ilustrados ligados por linha; estados travado/liberado/feito; scroll até o próximo | L | design |
@@ -102,14 +104,14 @@ O coração do MVP. Fazer cedo, não deixar pro fim.
 | --- | --- | --- | --- |
 | E5-1 | `expo-location`: fluxo de permissão (pré-prompt → prompt nativo → estado negado) | M | mobile |
 | E5-2 | Posição atual + distância ao spot (Haversine) no cliente; estado "chegue mais perto (Xm)" | S | mobile |
-| E5-3 | Migration: `checkins` (user, spot, city, `at`, coords capturadas, source) + unique (user, spot) | S | supabase |
-| E5-4 | Migration: `point_events` (ledger: user, tipo, pontos, ref) + view `user_points` (soma) | S | supabase |
-| E5-5 | Migration: `user_city_progress` (user, city, obrigatórios_feitos, total_obrigatórios, zerada_at) | S | supabase |
-| E5-6 | Migration: `badges` (key, city_id, tier) + `user_badges` (user, badge, tier, unlocked_at) | S | supabase |
-| E5-7 | RPC `do_checkin(spot_id, lat, lng)`: valida `ST_DWithin` com o raio do spot, grava check-in, credita pontos, atualiza progresso, retorna `{ pontos, novo_progresso, zerou?, badge? }` | L | supabase |
-| E5-8 | Trigger/lógica de "zerar": ao completar os obrigatórios → `user_badges` prata→ouro; badge prata no 1º check-in da cidade | M | supabase |
-| E5-9 | pgTAP: `do_checkin` (fora do raio, duplicado, último obrigatório → zera) + policies | M | supabase |
-| E5-10 | UI de check-in: botão → chamada RPC → estado de sucesso/erro; card do caminho vira "feito" | M | mobile |
+| E5-3 | Migration: `checkins` (user, spot, city, `at`, coords capturadas, source) + unique (user, spot) | S | api |
+| E5-4 | Migration: `point_events` (ledger: user, tipo, pontos, ref) + view `user_points` (soma) | S | api |
+| E5-5 | Migration: `user_city_progress` (user, city, obrigatórios_feitos, total_obrigatórios, zerada_at) | S | api |
+| E5-6 | Migration: `badges` (key, city_id, tier) + `user_badges` (user, badge, tier, unlocked_at) | S | api |
+| E5-7 | Caso de uso de check-in na API: valida distância via adaptador PostGIS, persiste check-in/pontos/progresso de forma transacional e retorna DTO independente do banco | L | api |
+| E5-8 | Regra de conclusão na camada de aplicação: obrigatórios completos → badge prata→ouro; prata no 1º check-in | M | api |
+| E5-9 | Testes unitários do caso de uso + integração do adaptador/migrations: fora do raio, duplicado, último obrigatório → zera | M | api |
+| E5-10 | UI de check-in → endpoint API → estados de sucesso/erro; card do caminho vira "feito" | M | mobile |
 | E5-11 | Comemoração de **check-in** (confete + haptics + som curto) via `useCelebration` | S | design |
 | E5-12 | Comemoração de **zerar a cidade** (tela dedicada, badge ouro animada) | M | design |
 | E5-13 | Sem rede: mensagem clara, bloquear check-in (fila offline é v1.1) | XS | mobile |
@@ -121,7 +123,7 @@ O coração do MVP. Fazer cedo, não deixar pro fim.
 
 | # | Tarefa | Est. | Área |
 | --- | --- | --- | --- |
-| E6-1 | RPC/view `get_profile_card(user_id)`: badges + stats (nº cidades, spots, pontos) | S | supabase |
+| E6-1 | Endpoint API `GET /profiles/:id/card`: badges + stats (nº cidades, spots, pontos) | S | api |
 | E6-2 | Tela **Cartão de visita** (próprio): grid de badges prata/ouro + stats | M | design |
 | E6-3 | Entrada no app (aba/menu) + editar nome/avatar | S | mobile |
 
@@ -151,7 +153,7 @@ Não bloqueia o começo. Precisa estar pronta antes do E7.
 
 | # | Tarefa | Est. | Área |
 | --- | --- | --- | --- |
-| E8-1 | Script TS no `travel-rats-supabase`: coleta de candidatos (Wikivoyage + OSM/Wikidata) → lista bruta com coords | M | curadoria |
+| E8-1 | Script TS no repo `api`: coleta de candidatos (Wikivoyage + OSM/Wikidata) → lista bruta com coords | M | curadoria |
 | E8-2 | Passo de rascunho por IA: lista bruta + contexto → ~12–15 spots, ordem sugerida, 1 frase de copy | M | curadoria |
 | E8-3 | Validação (existe? coord precisa? nota/volume mínimos?) — Places ou OSM | S | curadoria |
 | E8-4 | Ordenação geográfica (nearest-neighbor a partir do ponto de entrada) | S | curadoria |

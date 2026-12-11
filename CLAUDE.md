@@ -233,25 +233,23 @@ O produto vive em **repositórios irmãos** dentro de `travel-rats/`:
 
 | Repo | O que é | Conteúdo |
 | --- | --- | --- |
-| `mobile` (este) | O app Expo. | Telas, componentes, cliente Supabase, tipos gerados do banco. |
-| `travel-rats-supabase` | O projeto Supabase — **fonte de verdade do schema e das regras de negócio**. | `supabase/migrations/` (schema + RLS + triggers + funções SQL), `supabase/functions/` (Edge Functions em TS), `seed.sql`, `config.toml`, scripts de curadoria de roteiros. |
+| `mobile` (este) | O app Expo. | Telas, componentes, cliente HTTP da API e tipos do contrato API↔mobile. |
+| `api` | A API própria e fronteira estável do produto. | Rotas HTTP, autenticação/autorização, casos de uso, portas/adaptadores de infraestrutura, testes e projeto Supabase (`supabase/config.toml`, migrations, seeds). |
 
-Regra de ouro: **o mobile fala direto com o Supabase** (sem API própria no meio).
-Nada de lógica de negócio sensível no app — ela mora no `travel-rats-supabase`,
-como função Postgres/RPC ou Edge Function, protegida por RLS.
+Regra de arquitetura: **o mobile fala com a API do Travel Rats; a API fala com o provedor de infraestrutura**. Supabase é o primeiro adaptador, não o contrato do app. O mobile não importa `supabase-js`, não conhece schema/RPCs e não contém chaves do banco.
 
-### Contrato entre os dois repos
+As regras autoritativas de negócio ficam na API. O acesso ao Supabase passa por interfaces/adaptadores para que seja possível substituir o provedor sem reescrever o mobile ou o contrato HTTP. Migrations e seeds ficam versionados no repo `api`; não fazer alterações de schema apenas pelo dashboard.
 
-Sem API própria, o contrato é o schema + as assinaturas de RPC. Para manter o
-mobile em sincronia:
+### Contrato entre os repos
 
-- O `mobile` **commita** `src/types/database.types.ts`, gerado com
-  `supabase gen types typescript --linked` (script `npm run gen:types`).
-- Regenerar sempre que o schema mudar no `travel-rats-supabase`. O CI do mobile
-  falha se o arquivo estiver desatualizado.
+O contrato é a **API HTTP** (documentada por OpenAPI ou equivalente), não o schema do banco. Para manter mobile e servidor sincronizados:
 
-Fase 2: **admin de curadoria** e **painel de parceiros** entram como repo(s)
-próprio(s) (Next.js), no mesmo banco.
+- Os tipos do mobile devem vir do contrato HTTP ou ser validados contra ele; nunca importar tipos gerados diretamente do banco.
+- Tipos gerados pelo Supabase/Postgres são internos ao adaptador da API.
+- Mudanças em endpoints/DTOs exigem atualização coordenada da API e do mobile.
+- Testes de unidade da aplicação podem usar fakes das portas; testes de integração validam adaptadores e migrations contra Supabase local.
+
+O ADR `docs/adr/0002-api-layer-and-infrastructure-abstraction.md` registra esta decisão e supersede as decisões de arquitetura direta do ADR 0001.
 
 ## Stack
 
@@ -262,10 +260,11 @@ próprio(s) (Next.js), no mesmo banco.
 | Camada | Escolha |
 | --- | --- |
 | App | **Expo (managed) + EAS**, **TypeScript strict**, **Expo Router** |
-| Arquitetura | Mobile → Supabase **direto**. Negócio em Edge Functions (TS) + RPC/funções Postgres. Autorização por **RLS**. |
-| Backend / DB | **Supabase**: Postgres + **PostGIS**, Auth, Storage, Realtime, Edge Functions — no repo `travel-rats-supabase` |
-| Auth | Supabase Auth (Apple, Google, e-mail) |
-| Fotos | **Supabase Storage** (+ image transform). Cloudinary só se moderação/transform apertar. |
+| Arquitetura | Mobile → API HTTP do Travel Rats → portas/adaptadores de infraestrutura. Supabase é o primeiro provedor, isolado atrás da API. |
+| API | **Express + TypeScript** no repo `api`; contrato HTTP estável e regras de negócio no servidor. |
+| Backend / DB | **Supabase** inicialmente: Postgres + **PostGIS**, Auth e Storage. Configuração e migrations em `api/supabase/`; não expor SDK/credenciais Supabase ao mobile. |
+| Auth | API com provedor de identidade atrás de adaptador; Supabase Auth inicialmente. |
+| Fotos | API de mídia atrás de adaptador; Supabase Storage inicialmente. |
 | Mapa | **react-native-maps** (Google no Android, Apple no iOS), isolado atrás de `components/map/` para troca futura por Mapbox |
 | Localização / geofence | `expo-location` + cálculo de raio no cliente; geofence nativo p/ background |
 | Estado servidor / cache | **TanStack Query** |
@@ -285,15 +284,14 @@ próprio(s) (Next.js), no mesmo banco.
 
 ### Alternativas descartadas
 
+- **API de aplicação**: agora é a arquitetura escolhida. Acrescenta um serviço para hospedar/manter, mas fornece um contrato estável ao app e uma fronteira para trocar Supabase por outro provedor.
+- **Mobile falando direto com Supabase**: descartado para este projeto; acoplaria app, Auth e schema do banco ao fornecedor que o usuário quer manter substituível.
 - **Flutter**: boa animação, mas menos reuso com o web (admin/parceiros) e
   ecossistema de mapas/push mais trabalhoso.
 - **Firebase**: geoquery contornada por geohash, sem SQL/PostGIS — pior para
   "spots perto de mim" e relatórios de parceiro.
-- **Backend próprio** (Hono/NestJS na frente do Supabase): mais controle, mais
-  infra. Caminho de saída se a lógica de negócio crescer além do confortável em
-  SQL + Edge Functions.
-- **Mapbox agora**: estilo custom combina com a identidade, mas custo por MAU e
-  integração mais chata com Expo. Adiado — o mapa fica isolado para trocar depois.
+- **Mapbox agora**: estilo custom combina com a identidade visual, mas custo por MAU e
+  integração mais trabalhosa com Expo; adiado até o mapa virar prioridade.
 
 ### Em aberto
 
@@ -326,12 +324,10 @@ Tarefas no **Linear**, team `TR`. Dev solo, ~8h/semana. Setup e rotina:
 
 ## Próximos passos sugeridos
 
-1. ~~Definir stack mobile + backend~~ — **feito** (`docs/adr/0001`).
+1. ~~Definir stack mobile + backend~~ — arquitetura atualizada em `docs/adr/0002-api-layer-and-infrastructure-abstraction.md`.
 2. ~~Fechar escopo do MVP~~ — **feito** (`docs/mvp.md`, `docs/roadmap.md`).
 3. Montar o Linear a partir de `docs/backlog-inicial.md`.
-4. **E0 · Fundação**: criar `travel-rats-supabase` + projeto Supabase; scaffold do
-   Expo neste repo; CI nos dois; pipeline EAS até um build "hello world" no
-   TestFlight/Play.
+4. **E0 · Fundação**: preparar o repo `api` como camada HTTP estável; inicializar Supabase CLI e migrations em `api/supabase/`; configurar contrato mobile↔API, CI nos dois repos e pipeline EAS até um build "hello world" no TestFlight/Play.
 5. **E1 · Design system base** (tokens + componentes com feel Duolingo).
 6. Seguir os épicos E2→E8 na ordem do backlog.
 

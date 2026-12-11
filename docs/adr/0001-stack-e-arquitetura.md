@@ -1,6 +1,6 @@
 # ADR 0001 — Stack e arquitetura do MVP
 
-- **Status:** aceito
+- **Status:** parcialmente supersedido — decisões 1 e 2 foram substituídas pelo ADR 0002
 - **Data:** 2026-09-07
 - **Contexto:** primeira definição técnica do Roteiro App. Ver `CLAUDE.md` para o
   produto.

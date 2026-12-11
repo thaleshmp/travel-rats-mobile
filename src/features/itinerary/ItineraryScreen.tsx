@@ -7,7 +7,7 @@ import { Button, Label, Surface, Tactile } from '../../design-system/components'
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts, radius, space } from '../../design-system/tokens';
 import { Lisbon } from '../../components/illustrations/Lisbon';
-import { spots, visited } from './demo';
+import { spots, visited } from '../../demo/travel';
 import { BadgeProgress } from './BadgeProgress';
 import { ItineraryTrail } from './ItineraryTrail';
 

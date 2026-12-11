@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Label, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts } from '../../design-system/tokens';
-import { spots, mockUserLocation } from './demo';
+import { spots, mockUserLocation } from '../../demo/travel';
 import { canCheckIn, formatDistance, orderByProximity } from './proximity';
 import { PortoTrailBackground } from '../../components/illustrations/PortoTrailBackground';
 

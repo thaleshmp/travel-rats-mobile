@@ -35,7 +35,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test:shop": "node --experimental-strip-types --test tests/shop.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:shop": "node --experimental-strip-types --test tests/shop.test.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "private": true
 }

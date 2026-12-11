@@ -1,4 +1,4 @@
-import { spots } from '../itinerary/demo';
+import { spots } from '../../demo/travel';
 
 export type StampKind = 'fast' | 'tour' | 'food' | 'river' | 'beach' | 'view' | 'culture' | 'night';
 export type Stamp = { kind: StampKind; name: string; rule: string; progress: number; target: number; color: string };
