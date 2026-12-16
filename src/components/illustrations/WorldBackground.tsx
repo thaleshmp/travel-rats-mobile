@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -106,7 +106,8 @@ function Atlas({ size }: { size: number }) {
   </Svg>;
 }
 
-export const WorldBackground = memo(function WorldBackground() {
+export const WorldBackground = memo(function WorldBackground({ zoom }: { zoom: Animated.Value }) {
+  const { width, height } = useWindowDimensions();
   const { top } = useSafeAreaInsets();
   const [size, setSize] = useState(0);
   const phase = useRef(new Animated.Value(0)).current;
@@ -126,12 +127,16 @@ export const WorldBackground = memo(function WorldBackground() {
     return () => { active = false; listener.remove(); spin.stop(); };
   }, [phase]);
   return <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden
-    style={[styles.sky, { minHeight: top + 160, overflow: 'hidden' }]}
+    style={[styles.sky, { minHeight: top + 160 }]}
     onLayout={({ nativeEvent: { layout } }) => {
-      // setSize(Math.max(0, 1.2 * (layout.height - 20)));
       setSize(Math.max(0, 1.45 * (layout.height - 20)));
     }}>
-    {size > 0 && <View style={{ position:'absolute', bottom:20, width:size, height:size, borderRadius:size / 2, overflow:'hidden', backgroundColor:'#86D3F9' }}>
+    {size > 0 && <Animated.View style={{
+      transform: [
+        // The globe rests 20 points above the bottom of the sky.
+        { translateY: zoom.interpolate({ inputRange: [0, 1], outputRange: [0, height / 2 - (size / 1.45 - size / 2)] }) },
+        { scale: zoom.interpolate({ inputRange: [0, 1], outputRange: [1, Math.hypot(width, height) * 1.08 / size] }) },
+      ], position:'absolute', bottom:20, width:size, height:size, borderRadius:size / 2, overflow:'hidden', backgroundColor:'#86D3F9' }}>
       <Animated.View style={{ flexDirection:'row', width:size * 4, transform:[{ translateX:phase.interpolate({inputRange:[0,1], outputRange:[-size * 0.45, -size * 2.45]}) }] }}>
         <Atlas size={size}/><Atlas size={size}/>
       </Animated.View>
@@ -144,7 +149,7 @@ export const WorldBackground = memo(function WorldBackground() {
         <Circle cx={180} cy={180} r={180} fill="url(#ocean)"/>
         <Path d="M49 85Q84 36 151 24" fill="none" stroke="white" strokeWidth={9} opacity={0.4} strokeLinecap="round"/>
       </Svg>
-    </View>}
+    </Animated.View>}
   </View>;
 });
 
