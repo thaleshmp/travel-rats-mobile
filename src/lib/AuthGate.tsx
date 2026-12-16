@@ -1,9 +1,10 @@
 import { createContext, useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
 import { Button, Label } from '../design-system/components';
 import { colors } from '../design-system/tokens';
-import { TravelFriends } from '../components/illustrations/TravelFriends';
+import { WorldBackground } from '../components/illustrations/WorldBackground';
 
 const key = 'travel-rats.refresh';
 const web = Platform.OS === 'web';
@@ -110,9 +111,12 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       setSent(false);
     });
   }
-  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', backgroundColor: colors.canvas, paddingVertical: 32 }}>
-    <View style={{ width:'100%', maxWidth:440, alignSelf:'center', padding:24, gap:16 }}>
-      <TravelFriends />
+  return <ScrollView style={{ backgroundColor: '#EAF6FF' }}
+    automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
+    keyboardDismissMode="on-drag" contentContainerStyle={{ flexGrow: 1 }}>
+    <WorldBackground />
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
+    <View style={{ width:'100%', maxWidth:440, backgroundColor:colors.canvas, borderRadius:28, borderBottomWidth:5, borderColor:colors.line, alignSelf:'center', padding:24, gap:16 }}>
       <Label variant="title">{retry ? 'Sua sessão' : sent ? 'Confira seu e-mail' : 'Travel Rats'}</Label>
       {!!error && <Label accessibilityRole="alert" style={{ color:colors.redInk }}>{error}</Label>}
       {busy ? <ActivityIndicator color={colors.violet} /> : retry ? <>
@@ -129,5 +133,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         {sent && <><Button secondary onPress={send}>Reenviar código</Button><Button secondary onPress={() => { setSent(false); setError(''); }}>Trocar e-mail</Button></>}
       </>}
     </View>
+    </SafeAreaView>
   </ScrollView>;
 }
