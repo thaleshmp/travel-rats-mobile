@@ -1,9 +1,9 @@
-import { createContext, useEffect, useState } from 'react';
+import { createContext, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
 import { Button, Label } from '../design-system/components';
-import { colors } from '../design-system/tokens';
+import { colors, fonts, space } from '../design-system/tokens';
 import { WorldBackground } from '../components/illustrations/WorldBackground';
 
 const key = 'travel-rats.refresh';
@@ -29,7 +29,7 @@ async function post(action: string, body: object, token?: string) {
       headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
     }).catch(() => { throw new Error('Não foi possível conectar à API. Tente novamente.'); });
     if (response.status === 429) throw new Error('Aguarde um minuto antes de tentar novamente.');
-    if (response.status === 401) throw new Rejected(action === 'verify' ? 'Código inválido ou expirado.' : 'Não foi possível autenticar. Tente novamente.');
+    if (response.status === 401) throw new Rejected(action === 'login' ? 'E-mail ou senha incorretos.' : 'Não foi possível autenticar. Tente novamente.');
     if (!response.ok) throw new Error('Não foi possível concluir o pedido. Confira os dados e tente novamente.');
     return response;
   } finally { clearTimeout(timeout); }
@@ -47,7 +47,7 @@ async function restore() {
     return null;
   }
 }
-async function startSession(action: 'verify' | 'refresh', body: object) {
+async function startSession(action: 'login' | 'refresh', body: object) {
   const session: Session = await (await post(action, body)).json();
   if (!session.accessToken || !session.refreshToken || !(session.expiresIn > 0)) throw new Error('Sessão inválida.');
   await save(session.refreshToken);
@@ -59,8 +59,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [busy, setBusy] = useState(true);
   const [retry, setRetry] = useState(false);
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [sent, setSent] = useState(false);
+  const [password, setPassword] = useState('');
+  const passwordInput = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [error, setError] = useState('');
   async function run(task: () => Promise<void>) {
     setBusy(true);
@@ -87,8 +87,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   function logout() {
     const token = session?.accessToken;
     setSession(null);
-    setSent(false);
-    setCode('');
+    setPassword('');
     setEmail('');
     setRetry(false);
     void run(async () => {
@@ -97,40 +96,48 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     });
   }
   if (session && (!retry || busy)) return <Auth.Provider value={{ accessToken: session.accessToken, logout }}>{children}</Auth.Provider>;
-  function send() {
+  function login() {
+    if (busy) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError('Digite um e-mail válido.');
+    if (!password) return setError('Digite sua senha.');
     void run(async () => {
-      await post('request', { email: email.trim() });
-      setCode('');
-      setSent(true);
+      setSession(await startSession('login', { email: email.trim(), password }));
+      setPassword('');
     });
   }
-  function verify() {
-    void run(async () => {
-      setSession(await startSession('verify', { email: email.trim(), code }));
-      setCode('');
-      setSent(false);
-    });
-  }
+  const inputStyle = {
+    paddingHorizontal: 16, paddingVertical: 11, minHeight: 50, borderRadius: 16, borderWidth: 2, borderColor: colors.violetEdge,
+    backgroundColor: colors.surface, color: colors.ink, fontFamily: fonts.body, fontSize: 16,
+  };
   return <ScrollView style={{ backgroundColor: '#EAF6FF' }}
     automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
     keyboardDismissMode="on-drag" contentContainerStyle={{ flexGrow: 1 }}>
     <WorldBackground />
     <SafeAreaView edges={['bottom', 'left', 'right']} style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
     <View style={{ width:'100%', maxWidth:440, backgroundColor:colors.canvas, borderRadius:28, borderBottomWidth:5, borderColor:colors.line, alignSelf:'center', padding:24, gap:16 }}>
-      <Label variant="title">{retry ? 'Sua sessão' : sent ? 'Confira seu e-mail' : 'Travel Rats'}</Label>
+      <Label variant="title">{retry ? 'Sua sessão' : 'Travel Rats'}</Label>
       {!!error && <Label accessibilityRole="alert" style={{ color:colors.redInk }}>{error}</Label>}
       {busy ? <ActivityIndicator color={colors.violet} /> : retry ? <>
         <Button onPress={renew}>Tentar novamente</Button>
         <Button secondary onPress={logout}>Sair</Button>
       </> : <>
-        <Label>{sent ? 'Digite o código enviado para ' + email.trim() : 'Use seu e-mail para entrar ou criar sua conta.'}</Label>
-        <TextInput key={String(sent)} accessibilityLabel={sent ? 'Código' : 'E-mail'} placeholder={sent ? 'Código' : 'seu@email.com'}
-          keyboardType={sent ? 'number-pad' : 'email-address'} autoCapitalize="none" autoCorrect={false}
-          textContentType={sent ? 'oneTimeCode' : 'emailAddress'} maxLength={sent ? 10 : 254}
-          value={sent ? code : email} onChangeText={sent ? value => setCode(value.replace(/\D/g,'')) : setEmail}
-          style={{ padding:16, borderRadius:16, borderWidth:2, borderColor:colors.violetEdge, color:colors.ink, fontSize:18 }} />
-        <Button onPress={sent ? verify : send}>{sent ? 'Entrar' : 'Receber código'}</Button>
-        {sent && <><Button secondary onPress={send}>Reenviar código</Button><Button secondary onPress={() => { setSent(false); setError(''); }}>Trocar e-mail</Button></>}
+        <View style={{ gap: space.xs }}>
+          <Label style={{ fontFamily: fonts.bold }}>E-mail</Label>
+          <TextInput accessibilityLabel="E-mail" placeholder="seu@email.com"
+            placeholderTextColor={colors.muted} style={inputStyle}
+            keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
+            autoComplete="username" maxLength={254} returnKeyType="next"
+            onSubmitEditing={() => passwordInput.current?.focus()}
+            value={email} onChangeText={setEmail} />
+        </View>
+        <View style={{ gap: space.xs }}>
+          <Label style={{ fontFamily: fonts.bold }}>Senha</Label>
+          <TextInput ref={passwordInput} accessibilityLabel="Senha" placeholder="Digite sua senha"
+            placeholderTextColor={colors.muted} style={inputStyle}
+            secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="current-password"
+            returnKeyType="go" onSubmitEditing={login} value={password} onChangeText={setPassword} />
+        </View>
+        <Button onPress={login}>Entrar</Button>
       </>}
     </View>
     </SafeAreaView>
