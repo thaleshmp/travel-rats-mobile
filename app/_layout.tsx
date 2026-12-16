@@ -1,3 +1,4 @@
+import { AuthGate } from '../src/lib/AuthGate';
 import { Stack } from 'expo-router';
 import 'react-native-reanimated';
 import { useEffect } from 'react';
@@ -23,7 +24,7 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar barStyle="dark-content" />
-      <WardrobeProvider><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }} /></WardrobeProvider>
+      <AuthGate><WardrobeProvider><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }} /></WardrobeProvider></AuthGate>
     </>
   );
 }

@@ -19,7 +19,7 @@ chega no TestFlight/Play. **De-riscar antes de qualquer feature.**
 | --- | --- | --- | --- |
 | E0-1 | Reaproveitar repo `api`: criar a separação rotas → casos de uso → portas/adaptadores; documentar contrato HTTP | M | api |
 | E0-2 | Criar/ativar projeto Supabase de desenvolvimento no Dashboard; escolher região e guardar database password/keys em cofre de segredos | S | api |
-| E0-3 | Migrations SQL versionadas em `api/db/migrations/` + runner próprio Node/`pg` (ledger, checksum, lock, transaction); sem Supabase CLI | M | api |
+| E0-3 | Migrations SQL versionadas em `api/db/migrations/` + runner próprio `api/src/db/migrateCli.ts` via Node/`pg` (ledger, checksum, lock, transaction); sem Supabase CLI | M | api |
 | E0-4 | Config de qualidade mobile + API: typecheck, lint, testes e scripts de execução | S | infra |
 | E0-5 | Cliente HTTP no mobile (`src/lib/api.ts`) + cliente Supabase apenas no adaptador servidor; env/secrets só no backend | S | mobile |
 | E0-6 | Contrato HTTP (OpenAPI ou equivalente) para tipos mobile; tipos gerados do banco ficam internos à API | S | api |

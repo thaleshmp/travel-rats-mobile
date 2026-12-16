@@ -15,7 +15,7 @@ Expo mobile → API HTTP do Travel Rats → portas/adaptadores → Supabase (pri
 - O mobile conversa somente com a API do Travel Rats para operações de produto. Não importa `supabase-js`, não recebe chaves do Supabase e não depende de tabelas, RPCs ou nomes de colunas.
 - A API própria é a fronteira estável do produto. Rotas validam o contrato HTTP e delegam a casos de uso; regras de negócio ficam na camada de aplicação/domínio.
 - Casos de uso dependem de interfaces/portas para autenticação, conteúdo, check-ins, progresso, pontos e inventário. Adaptadores implementam essas portas para Supabase.
-- Supabase é o primeiro provedor de persistência e serviços. Projeto e Auth são configurados no Dashboard; migrations SQL versionadas ficam em `api/db/migrations/` e são aplicadas por um runner próprio (`api/scripts/db/migrate.ts`) via conexão PostgreSQL protegida. Não depender da Supabase CLI.
+- Supabase é o primeiro provedor de persistência e serviços. Projeto e Auth são configurados no Dashboard; migrations SQL versionadas ficam em `api/db/migrations/` e são aplicadas por um runner próprio (`api/src/db/migrateCli.ts`) usando `MIGRATION_DATABASE_URL` separado da conexão runtime. Não depender da Supabase CLI.
 - Credenciais administrativas e detalhes do provedor ficam somente no servidor. A API autentica e autoriza as operações; RLS e permissões do banco são defesa em profundidade.
 - O contrato mobile↔API é independente do schema do banco e será documentado (OpenAPI ou contrato equivalente). Tipos gerados do banco permanecem internos à API; o mobile usa tipos do contrato HTTP.
 
@@ -37,7 +37,7 @@ Expo mobile → API HTTP do Travel Rats → portas/adaptadores → Supabase (pri
 
 ## Próximos passos
 
-1. Criar um projeto Supabase de desenvolvimento (ou reativar o existente após confirmar região/status) e configurá-lo no Dashboard.
-2. Implementar runner próprio em `api/scripts/db/migrate.ts` com `pg`, histórico de migrations, checksum, advisory lock e transação por arquivo; scripts `db:migrate` e `db:status`.
-3. Criar migrations SQL versionadas em `api/db/migrations/`; validar primeiro no projeto de desenvolvimento e depois promover ao projeto de produção com backup.
-4. Definir as portas/adaptadores mínimos junto com cada vertical slice, evitando abstrações sem consumidor.
+1. O runner próprio foi implementado e passou testes unitários; ainda não existe migration SQL nem houve acesso para escrita no banco.
+2. Completar `MIGRATION_DATABASE_URL` e `MIGRATION_TARGET=production` em `api/.env`, sem compartilhar valores; usar `npm run db:status -- --target production` como verificação somente leitura.
+3. Definir o schema inicial e criar a primeira migration; validar em um projeto descartável antes de qualquer aplicação em produção.
+4. Uma aplicação em produção exige `--confirm-production`, revisão do diff/backup e confirmação explícita do usuário.

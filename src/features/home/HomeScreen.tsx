@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { Auth } from '../../lib/AuthGate';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -18,6 +20,7 @@ const outfits = [ { id: 'uva', name: 'Uva', color: colors.violet }, { id: 'fores
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { logout } = useContext(Auth);
   const [panel, setPanel] = useState<Panel | null>(null);
   const { wardrobe, equipItem } = useWardrobe();
   const look = appearance(wardrobe);
@@ -51,6 +54,7 @@ export default function HomeScreen() {
       <View style={compact ? undefined : { height: topHeight }}>
       <View style={styles.header}>
         <Pressable onLongPress={() => router.push('/design')} style={styles.brand}><View style={styles.brandMark}><Icon name="route" size={21} color={colors.violet} /></View><Label style={styles.wordmark}>travel rats<Label style={{ color: colors.violet }}>.</Label></Label></Pressable>
+        <Pressable onPress={logout} accessibilityRole="button" hitSlop={6}><Label variant="small" style={{ color: colors.violetDark }}>Sair</Label></Pressable>
         <View style={styles.points} accessibilityLabel={`Saldo: ${wardrobe.balance} pontos de demonstração`}><Icon name="star" color={colors.goldInk} size={16} /><Label style={styles.pointsText}>{wardrobe.balance}</Label></View>
       </View>
 

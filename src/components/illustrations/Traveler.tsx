@@ -2,8 +2,16 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { Headwear, PortugalFlagArt } from './Wearables';
 import { Appearance } from '../../features/shop/catalog';
 /** Original geometric traveler; vector artwork scales without image assets. */
-export function Traveler({ size = 220, eyesClosed = false, shirt = '#7950D5', backpack = '#DB943A', hat = { style: 'cap', color: '#83BE52' }, flag = null }: { size?: number; eyesClosed?: boolean } & Partial<Appearance>) {
+type TravelerProps = { eyesClosed?: boolean } & Partial<Appearance>;
+
+export function Traveler({ size = 220, ...props }: TravelerProps & { size?: number }) {
   return <Svg width={size} height={size * 1.18} viewBox="0 0 220 260" aria-hidden={true}>
+    <TravelerArt {...props} />
+  </Svg>;
+}
+
+export function TravelerArt({ eyesClosed = false, shirt = '#7950D5', backpack = '#DB943A', hat = { style: 'cap', color: '#83BE52' }, flag = null }: TravelerProps) {
+  return <G>
     <Ellipse cx={111} cy={242} rx={67} ry={12} fill="#DDD3EA" opacity={0.6} />
     <Path d="M145 205c57 26 71-8 44-19" stroke="#C8A7CB" strokeWidth={12} strokeLinecap="round" fill="none" />
     <Rect x={139} y={130} width={37} height={71} rx={16} fill={backpack} />
@@ -32,5 +40,5 @@ export function Traveler({ size = 220, eyesClosed = false, shirt = '#7950D5', ba
       <PortugalFlagArt />
       <Circle cx={7} cy={62} r={7} fill="#BFAACF" />
     </G>}
-  </Svg>;
+  </G>;
 }

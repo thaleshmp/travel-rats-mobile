@@ -18,8 +18,8 @@ Entregar, para uma cidade inicial (Lisboa), o ciclo completo: entrar no app, abr
 
 - Home, roteiro, passaporte e lojinha têm telas navegáveis, mas usam dados locais de demonstração.
 - O repositório `api` contém um esqueleto Express/Supabase e será a fronteira do produto; ainda não está ligado ao mobile, mas o build da API passa após alinhar o `tsconfig` com TypeScript 7.
-- A configuração gerada pela Supabase CLI foi removida; o plano usa migrations SQL versionadas no repo `api` com runner próprio (a implementar).
-- O projeto cloud `travel-rats` que encontramos estava inativo; não foi vinculado nem alterado. Ainda falta decidir se reativá-lo ou criar um projeto de desenvolvimento novo.
+- A configuração gerada pela Supabase CLI foi removida. O runner homemade está implementado, mas ainda não há migrations SQL; ele recusa migrar se a pasta estiver vazia.
+- O projeto cloud `travel-rats` foi reiniciado pelo usuário para servir de produção; não executei migrations nem alterei o remoto.
 - O check-in real ainda não está ligado a GPS nem à API.
 - Saldo, inventário e equipamento da lojinha duram apenas a sessão.
 - A bandeirinha de Portugal já existe como item de demonstração; seu desbloqueio ainda depende do `demoTravel`, não do progresso real da conta.
@@ -34,13 +34,14 @@ Entregar, para uma cidade inicial (Lisboa), o ciclo completo: entrar no app, abr
 ### Tarefas
 
 - [ ] **P0.1 — Reaproveitar e preparar o repositório `api`.** Confirmar o serviço existente, contrato mobile↔API e limites entre rotas, casos de uso e adaptadores.
-- [ ] **P0.2 — Criar/ativar o projeto Supabase de desenvolvimento pelo Dashboard.** Escolher região, definir senha forte do banco e guardar credenciais num gestor de segredos; não colar segredos no chat nem no Git.
-- [ ] **P0.3 — Configurar manualmente o projeto Supabase.** Habilitar PostGIS; rever schemas expostos, RLS e permissões; configurar Auth URLs/provedores quando a etapa de autenticação começar.
-- [ ] **P0.4 — Criar migrations homemade e runner versionado.** Guardar SQL imutável em `api/db/migrations/`; criar ledger de versões/checksums e runner com lock e transação por migration (`api/scripts/db/migrate.ts`). Não usar `supabase init`, `supabase start` ou `supabase db push`.
-- [ ] **P0.5 — Definir conexão de migrations e ambientes.** Usar `DATABASE_URL` só no servidor/runner; conexão direta quando disponível ou Session Pooler em rede IPv4; separar desenvolvimento e produção.
-- [ ] **P0.6 — Criar os adaptadores de infraestrutura da API.** Manter SDK/queries/credenciais Supabase somente nos adaptadores e no composition root.
-- [ ] **P0.7 — Definir o contrato HTTP e cliente do mobile.** Documentar endpoints/DTOs (OpenAPI ou equivalente); mobile não recebe SDK nem credenciais Supabase.
-- [ ] **P0.8 — Configurar verificações.** Testes unitários com fakes; testes de integração das migrations num projeto de desenvolvimento; typecheck/build/test no mobile e API.
+- [ ] **P0.2 — Confirmar ambientes no Dashboard.** Usar o projeto `travel-rats` reiniciado como produção conforme pedido; criar um projeto descartável de desenvolvimento/teste antes de validar qualquer migration.
+- [ ] **P0.3 — Configurar manualmente o projeto Supabase.** PostGIS foi habilitado pelo usuário; rever schemas expostos, RLS e permissões; configurar Auth URLs/provedores quando a etapa de autenticação começar.
+- [x] **P0.4 — Implementar runner homemade.** SQL imutável em `api/db/migrations/`; ledger de versão/checksum, lock, transação e confirmação explícita para produção em `api/src/db/migrateCli.ts`. Testes unitários passaram; ainda não há migration SQL e nada foi aplicado remotamente.
+- [ ] **P0.5 — Preparar as variáveis de migração.** Definir `MIGRATION_DATABASE_URL` separado da conexão runtime e `MIGRATION_TARGET=production`; escolher Direct Connection ou Session Pooler no Dashboard Connect.
+- [ ] **P0.6 — Definir e testar o schema inicial.** Escrever a primeira migration acordada; testar em projeto descartável antes de aplicar ao projeto de produção.
+- [ ] **P0.7 — Criar os adaptadores de infraestrutura da API.** Manter SDK/queries/credenciais Supabase somente nos adaptadores e no composition root.
+- [ ] **P0.8 — Definir o contrato HTTP e cliente do mobile.** Documentar endpoints/DTOs (OpenAPI ou equivalente); mobile não recebe SDK nem credenciais Supabase.
+- [ ] **P0.9 — Configurar verificações.** Testes unitários com fakes; integração das migrations num projeto de desenvolvimento; typecheck/build/test no mobile e API.
 
 ### Critérios de aceite
 
