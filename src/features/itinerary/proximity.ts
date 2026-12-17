@@ -25,3 +25,11 @@ export function canCheckIn(spot: { done: boolean; distanceMeters: number }) {
   return !spot.done && Number.isFinite(spot.distanceMeters)
     && spot.distanceMeters >= 0 && spot.distanceMeters < CHECK_IN_RADIUS_METERS;
 }
+
+export function registerVisit<T extends { name: string; done: boolean; coordinates: Coordinates }>(
+  spots: T[], name: string, location: Coordinates, checkedInAt: string,
+): T[] {
+  const spot = spots.find(item => item.name === name);
+  if (!spot || !canCheckIn({ done: spot.done, distanceMeters: distanceInMeters(location, spot.coordinates) })) return spots;
+  return spots.map(item => item === spot ? { ...item, done: true, checkedInAt } : item);
+}

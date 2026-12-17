@@ -1,3 +1,4 @@
+import { useWardrobe } from '../shop/WardrobeProvider';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -5,11 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Label, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts } from '../../design-system/tokens';
-import { hasVisited, isEarned, passportCountries } from './demo';
+import { hasVisited, isEarned } from './demo';
 
 export default function PassportScreen() {
   const router = useRouter();
   const [tab, setTab] = useState<'visited' | 'explore'>('visited');
+  const { countries: passportCountries } = useWardrobe();
   const visited = passportCountries.filter(hasVisited);
   const cities = visited.flatMap(country => country.cities.filter(city => city.visited));
   const earned = cities.flatMap(city => city.stamps).filter(isEarned).length;

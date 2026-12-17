@@ -1,3 +1,5 @@
+import { SpotDetails } from '../itinerary/SpotDetails';
+import { canCheckIn, CHECK_IN_RADIUS_METERS, orderByProximity } from '../itinerary/proximity';
 import { useContext, useRef } from 'react';
 import { Auth } from '../../lib/AuthGate';
 import { useRouter } from 'expo-router';
@@ -10,28 +12,13 @@ import { Traveler } from '../../components/illustrations/Traveler';
 import { Button, Label, OrbitButton, Progress, Surface, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts, radius, space } from '../../design-system/tokens';
-import { player, spots, visited } from '../../demo/travel';
+import { player, mockUserLocation } from '../../demo/travel';
 import { appearance } from '../shop/catalog';
 import { useWardrobe } from '../shop/WardrobeProvider';
 
 import { Lisbon } from '../../components/illustrations/Lisbon';
 import { BadgeProgress, badges } from '../itinerary/BadgeProgress';
-import { hasVisited, isEarned, passportCountries } from '../passport/demo';
-
-const milestones = badges.map(badge => ({ ...badge, remaining: Math.ceil(spots.length * badge.fraction) - visited }));
-const next = milestones.find(badge => badge.remaining > 0);
-const countries = passportCountries.filter(hasVisited);
-const cities = countries.flatMap(country => country.cities.filter(city => city.visited));
-const achievements = cities.flatMap(city => city.stamps.filter(isEarned).map(stamp => ({ city, stamp })));
-const nextStamp = cities.find(city => city.id === 'lisboa')?.stamps
-  .filter(stamp => !isEarned(stamp))
-  .sort((a, b) => b.progress / b.target - a.progress / a.target)[0];
-const slides = ['Sua aventura atual', 'Minha jornada', ...(nextStamp ? ['Próxima conquista'] : [])];
-const stats = [
-  { key: 'countries', label: countries.length === 1 ? 'País' : 'Países', count: countries.length, icon: 'globe', color: colors.violet },
-  { key: 'cities', label: cities.length === 1 ? 'Cidade' : 'Cidades', count: cities.length, icon: 'pin', color: colors.greenInk },
-  { key: 'achievements', label: achievements.length === 1 ? 'Conquista' : 'Conquistas', count: achievements.length, icon: 'medal', color: colors.goldInk },
-] as const;
+import { hasVisited, isEarned } from '../passport/demo';
 
 type Panel = 'cities' | 'achievements' | 'spots' | 'style' | 'city' | 'checkin';
 const titles: Record<Panel, string> = { cities: 'Cidades visitadas', achievements: 'Minhas conquistas', spots: 'Pequenas grandes descobertas', style: 'Com a sua cara', city: 'O mundo te espera', checkin: 'Check-in' };
@@ -44,7 +31,31 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
   const router = useRouter();
   const { logout } = useContext(Auth);
   const [panel, setPanel] = useState<Panel | null>(null);
-  const { wardrobe, equipItem } = useWardrobe();
+  const { wardrobe, equipItem, destinations, countries: passportCountries } = useWardrobe();
+  const lisbon = destinations.find(city => city.id === 'lisboa')!;
+  const { spots, visitedCount: visited } = lisbon;
+  const [checkInName, setCheckInName] = useState<string | null>(null);
+  const checkInSpot = spots.find(item => item.name === checkInName);
+  function openCheckIn() {
+    const nearby = orderByProximity(spots, mockUserLocation).find(canCheckIn);
+    if (nearby) setCheckInName(nearby.name);
+    else setPanel('checkin');
+  }
+  const milestones = badges.map(badge => ({ ...badge, remaining: Math.ceil(spots.length * badge.fraction) - visited }));
+  const next = milestones.find(badge => badge.remaining > 0);
+  const countries = passportCountries.filter(hasVisited);
+  const cities = countries.flatMap(country => country.cities.filter(city => city.visited));
+  const achievements = cities.flatMap(city => city.stamps.filter(isEarned).map(stamp => ({ city, stamp })));
+  const nextStamp = cities.find(city => city.id === 'lisboa')?.stamps
+    .filter(stamp => !isEarned(stamp))
+    .sort((a, b) => b.progress / b.target - a.progress / a.target)[0];
+  const slides = ['Sua aventura atual', 'Minha jornada', ...(nextStamp ? ['Próxima conquista'] : [])];
+  const stats = [
+    { key: 'countries', label: countries.length === 1 ? 'País' : 'Países', count: countries.length, icon: 'globe', color: colors.violet },
+    { key: 'cities', label: cities.length === 1 ? 'Cidade' : 'Cidades', count: cities.length, icon: 'pin', color: colors.greenInk },
+    { key: 'achievements', label: achievements.length === 1 ? 'Conquista' : 'Conquistas', count: achievements.length, icon: 'medal', color: colors.goldInk },
+  ] as const;
+
   const look = appearance(wardrobe);
   const shirt = look.shirt;
   const { width, height, fontScale } = useWindowDimensions();
@@ -70,7 +81,7 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
     { label: 'Spots', icon: 'pin', tone: 'peach', angle: -40, onPress: () => setPanel('spots') },
     { label: 'Meu estilo', icon: 'shirt', tone: 'violet', angle: 0, onPress: () => setPanel('style') },
     { label: 'Loja', icon: 'store', tone: 'peach', angle: 45, onPress: () => router.push('/loja') },
-    { label: 'Check-in', icon: 'pin-check', tone: 'red', angle: 90, onPress: () => setPanel('checkin') },
+    { label: 'Check-in', icon: 'pin-check', tone: 'red', angle: 90, onPress: openCheckIn },
   ] as const;
   const close = () => setPanel(null);
 
@@ -95,7 +106,7 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
       <Surface style={[styles.adventure, !compact && styles.filledAdventure]}>
         <View style={styles.cardHeading}>
           <View style={styles.cityStamp}><Icon name="route" color={colors.violet} size={28} /></View>
-          <View style={{ flex: 1 }}><Label variant="heading">Olá, Lisboa!</Label><Label variant="small" style={{ color: colors.muted }}>Próxima parada: Santa Luzia</Label></View>
+          <View style={{ flex: 1 }}><Label variant="heading">Olá, Lisboa!</Label><Label variant="small" style={{ color: colors.muted }}>{spots.find(spot => !spot.done)?.name ?? 'Cidade completa!'}</Label></View>
         </View>
         <View style={styles.progressGroup}>
         <View style={styles.progressLabel}><Label variant="small" style={{ fontFamily: fonts.bold }}>{visited} de {spots.length} spots</Label><Label variant="small" style={{ color: colors.greenInk }}>Só mais {spots.length - visited} para o ouro</Label></View>
@@ -236,6 +247,8 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
     </ScrollView>
     </View>
 
+    {checkInSpot && <SpotDetails spot={checkInSpot} cityId={lisbon.id} city={lisbon.name} country={lisbon.country}
+      flag={lisbon.flag} close={() => setCheckInName(null)} />}
     <Modal visible={panel !== null} transparent animationType="fade" onRequestClose={close}>
       <View style={styles.modalFrame}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Fechar painel" accessibilityRole="button" />
@@ -273,7 +286,10 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
               <Button secondary icon="store" onPress={() => { close(); router.push('/loja'); }}>Ver meu guarda-roupa</Button>
             </>}
             {panel === 'city' && <><Label style={styles.muted}>Nossa primeira aventura começa em Lisboa.</Label><Surface style={{ gap: space.md }}><Label variant="heading">Lisboa, Portugal</Label><Label>12 spots. Muitas histórias pelo caminho.</Label><Button onPress={close} icon="check">Explorar Lisboa</Button></Surface><Label variant="small" style={styles.muted}>Novas cidades chegam nas próximas aventuras.</Label></>}
-            {panel === 'checkin' && <Label style={styles.muted}>Em breve.</Label>}
+            {panel === 'checkin' && <>
+              <Label style={styles.muted}>Nenhum novo lugar a menos de {CHECK_IN_RADIUS_METERS} m da localização simulada em Lisboa.</Label>
+              <Button onPress={() => { close(); router.push('/roteiro-v2'); }}>Explorar Lisboa</Button>
+            </>}
           </ScrollView>
         </View>
       </View>

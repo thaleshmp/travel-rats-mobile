@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { distanceInMeters, formatDistance, orderByProximity } from '../src/features/itinerary/proximity.ts';
+import { registerVisit, distanceInMeters, formatDistance, orderByProximity } from '../src/features/itinerary/proximity.ts';
 
 test('distance is zero at the same position and about 111 km per equatorial degree', () => {
   const origin = { latitude: 0, longitude: 0 };
@@ -33,4 +33,21 @@ test('mock check-in requires an unvisited spot strictly closer than 150 metres',
     assert.equal(canCheckIn({ done: false, distanceMeters }), false);
   }
   assert.equal(canCheckIn({ done: true, distanceMeters: 20 }), false);
+});
+
+test('a visit is recorded once and only for an unvisited nearby spot', () => {
+  const here = { latitude: 38.7125, longitude: -9.13 };
+  const spots = [
+    { name: 'Santa Luzia', done: false, coordinates: { latitude: 38.7119, longitude: -9.1304 } },
+    { name: 'Belém', done: false, coordinates: { latitude: 38.6916, longitude: -9.216 } },
+  ];
+  const now = '2026-12-17T13:00:00Z';
+  assert.equal(registerVisit(spots, 'Belém', here, now), spots);
+  assert.equal(registerVisit(spots, 'unknown', here, now), spots);
+  const updated = registerVisit(spots, 'Santa Luzia', here, now);
+  assert.equal(updated[0].done, true);
+  assert.equal(updated[0].checkedInAt, now);
+  assert.equal(updated[1], spots[1]);
+  assert.equal(spots[0].done, false);
+  assert.equal(registerVisit(updated, 'Santa Luzia', here, 'later'), updated);
 });

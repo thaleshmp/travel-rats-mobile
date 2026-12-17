@@ -1,4 +1,4 @@
-import { spots } from '../../demo/travel';
+import { spots, visited } from '../../demo/travel';
 
 export type StampKind = 'fast' | 'tour' | 'food' | 'river' | 'beach' | 'view' | 'culture' | 'night';
 export type Stamp = { kind: StampKind; name: string; rule: string; progress: number; target: number; color: string };
@@ -21,7 +21,7 @@ function stamps(progress: Partial<Record<StampKind, number>>, total: number): St
 // Independent passport fixtures: no GPS, real trips, or persistent rewards.
 export const passportCountries: PassportCountry[] = [
   { id: 'portugal', name: 'Portugal', flag: '🇵🇹', subtitle: 'Entre azulejos e boas histórias.', cities: [
-    { id: 'lisboa', name: 'Lisboa', subtitle: 'Ladeiras, luz e um encontro com o Tejo.', visited: true, places: spots.filter(s => s.done).map(s => s.name), stamps: stamps({ fast: 3, tour: 4, food: 2, river: 1, culture: 2 }, 12) },
+    { id: 'lisboa', name: 'Lisboa', subtitle: 'Ladeiras, luz e um encontro com o Tejo.', visited: true, places: spots.filter(s => s.done).map(s => s.name), stamps: stamps({ fast: 3, tour: visited, food: 2, river: 1, culture: 2 }, 12) },
     { id: 'porto', name: 'Porto', subtitle: 'Fachadas azuis e memórias junto ao Douro.', visited: true, places: ['Ribeira', 'Ponte Dom Luís I'], stamps: stamps({ tour: 2, river: 2, food: 1 }, 10) },
   ] },
   { id: 'franca', name: 'França', flag: '🇫🇷', subtitle: 'Uma nova página à sua espera.', cities: [

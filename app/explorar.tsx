@@ -1,17 +1,20 @@
+import { useWardrobe } from '../src/features/shop/WardrobeProvider';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { destinations, type Destination } from '../src/demo/destinations';
+import { type Destination } from '../src/demo/destinations';
 import { Button, Label, Progress, Surface, Tactile } from '../src/design-system/components';
 import { colors, fonts, space } from '../src/design-system/tokens';
 import { Icon } from '../src/design-system/Icon';
 import { Lisbon } from '../src/components/illustrations/Lisbon';
 
 const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const nearby = destinations.find(city => city.id === 'lisboa')!;
+
 
 export default function ExploreScreen() {
+  const { destinations } = useWardrobe();
+  const nearby = destinations.find(city => city.id === 'lisboa')!;
   const router = useRouter();
   const [query, setQuery] = useState('');
   const term = normalize(query);

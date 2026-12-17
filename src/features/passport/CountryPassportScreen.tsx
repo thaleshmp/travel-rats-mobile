@@ -1,3 +1,4 @@
+import { useWardrobe } from '../shop/WardrobeProvider';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -5,7 +6,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, Label, Progress, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts } from '../../design-system/tokens';
-import { isEarned, passportCountries, PassportCity, Stamp } from './demo';
+import { isEarned, PassportCity, Stamp } from './demo';
 import { BadgeMedallion, badgeStateLabel } from './BadgeMedallion';
 import { badgeState } from './badgeCollection';
 import { passportStyles } from './PassportScreen';
@@ -50,6 +51,7 @@ function CityPage({ city, number, onSelect }: { city: PassportCity; number: numb
 
 export default function CountryPassportScreen() {
   const { country: countryId } = useLocalSearchParams<{ country: string }>();
+  const { countries: passportCountries } = useWardrobe();
   const country = passportCountries.find(item => item.id === countryId);
   const router = useRouter();
   const insets = useSafeAreaInsets();

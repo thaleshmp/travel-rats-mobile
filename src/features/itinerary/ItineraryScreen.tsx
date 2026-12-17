@@ -7,15 +7,18 @@ import { Label, Surface, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts, radius, space } from '../../design-system/tokens';
 import { Lisbon } from '../../components/illustrations/Lisbon';
-import { destinations, type Destination } from '../../demo/destinations';
+import { useWardrobe } from '../shop/WardrobeProvider';
+import { type Destination } from '../../demo/destinations';
 import { SpotDetails } from './SpotDetails';
 import { BadgeProgress } from './BadgeProgress';
 import { ItineraryTrail } from './ItineraryTrail';
 
 type DemoSpot = Destination['spots'][number];
-const lisbon = destinations.find(city => city.id === 'lisboa')!;
 
-export default function ItineraryScreen({ version = 'classic', destination = lisbon }: { version?: 'classic' | 'trail'; destination?: Destination }) {
+
+export default function ItineraryScreen({ version = 'classic', cityId = 'lisboa' }: { version?: 'classic' | 'trail'; cityId?: string }) {
+  const { destinations } = useWardrobe();
+  const destination = destinations.find(city => city.id === cityId) ?? destinations.find(city => city.id === 'lisboa')!;
   const { spots, visitedCount: visited, name, country, flag } = destination;
   const isLisbon = destination.id === 'lisboa';
   const isTrail = version === 'trail';
@@ -24,7 +27,8 @@ export default function ItineraryScreen({ version = 'classic', destination = lis
   const fadeOpacity = scrollY.interpolate({ inputRange: [0, 24], outputRange: [0, 1], extrapolate: 'clamp' });
   const router = useRouter();
   const [showVisited, setShowVisited] = useState(false);
-  const [selected, setSelected] = useState<DemoSpot | null>(null);
+  const [selection, setSelected] = useState<DemoSpot | null>(null);
+  const selected = spots.find(spot => spot.name === selection?.name);
   const next = spots.find((spot) => !spot.done);
   const close = () => setSelected(null);
 
@@ -68,9 +72,9 @@ export default function ItineraryScreen({ version = 'classic', destination = lis
 
       {!isTrail && <>
       <View style={styles.section}><Label variant="eyebrow" style={styles.muted}>01 · OS PRIMEIROS PASSOS</Label><Icon name="check" size={18} color={colors.greenInk} /></View>
-      <Tactile onPress={() => setShowVisited(!showVisited)} accessibilityState={{ expanded: showVisited }} accessibilityLabel={showVisited ? 'Recolher spots visitados' : 'Mostrar 4 spots visitados'} style={styles.visitedToggle}>
+      <Tactile onPress={() => setShowVisited(!showVisited)} accessibilityState={{ expanded: showVisited }} accessibilityLabel={showVisited ? 'Recolher spots visitados' : 'Mostrar spots visitados'} style={styles.visitedToggle}>
         <View style={styles.doneBadge}><Icon name="check" color={colors.greenInk} size={21} /></View>
-        <View style={{ flex: 1 }}><Label style={{ fontFamily: fonts.bold }}>Já virou história</Label><Label variant="small" style={styles.muted}>Baixa e Chiado · 4 spots visitados</Label></View>
+        <View style={{ flex: 1 }}><Label style={{ fontFamily: fonts.bold }}>Já virou história</Label><Label variant="small" style={styles.muted}>Lisboa · {visited} spots visitados</Label></View>
         <View style={{ transform: [{ rotate: showVisited ? '-90deg' : '90deg' }] }}><Icon name="chevron" size={18} color={colors.greenInk} /></View>
       </Tactile>
       {showVisited && <View style={{ marginTop: space.lg }}>{spots.slice(0, visited).map(spotCard)}</View>}
@@ -111,7 +115,7 @@ export default function ItineraryScreen({ version = 'classic', destination = lis
     {isTrail && <BadgeProgress floating city={name} visited={visited} total={spots.length} />}
     </View>
 
-    {selected && <SpotDetails spot={selected} city={name} country={country} flag={flag} close={close} />}
+    {selected && <SpotDetails cityId={destination.id} spot={selected} city={name} country={country} flag={flag} close={close} />}
   </SafeAreaView>;
 }
 

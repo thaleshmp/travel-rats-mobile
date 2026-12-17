@@ -1,3 +1,4 @@
+import { useWardrobe } from '../shop/WardrobeProvider';
 import { useState } from 'react';
 import { DimensionValue, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -5,7 +6,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, Label, Progress, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts } from '../../design-system/tokens';
-import { passportCountries } from './demo';
+
 import { BadgeEntry, badgeEntries } from './badgeCollection';
 import { BadgeMedallion, badgeStateLabel as stateLabel } from './BadgeMedallion';
 import { passportStyles } from './PassportScreen';
@@ -25,6 +26,7 @@ function BadgeTile({ entry, onPress, width = 92, showCity = true }: { entry: Bad
 export default function BadgeCollectionPrototype() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { countries: passportCountries } = useWardrobe();
   const country = passportCountries.find(item => item.id === 'portugal')!;
   const entries = badgeEntries(country.cities);
   const earned = entries.filter(entry => entry.state === 'earned').length;

@@ -8,14 +8,14 @@ import { Label, Surface, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts, radius, space } from '../../design-system/tokens';
 import { appearance, catalog, Gear, isUnlocked, requirement, ruleProgress } from './catalog';
-import { demoTravel, useWardrobe } from './WardrobeProvider';
+import { useWardrobe } from './WardrobeProvider';
 
 type Filter = 'Descobrir' | 'Conquistas' | 'Meus itens';
 export default function ShopScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
-  const { wardrobe, acquireItem, equipItem } = useWardrobe();
+  const { demoTravel, wardrobe, acquireItem, equipItem } = useWardrobe();
   const [filter, setFilter] = useState<Filter>('Descobrir');
   const [selected, setSelected] = useState<Gear | null>(null);
   const [message, setMessage] = useState('');

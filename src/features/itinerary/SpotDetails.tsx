@@ -1,3 +1,6 @@
+import { useRef } from 'react';
+import { CheckInReward } from './CheckInReward';
+import { CHECK_IN_POINTS, useWardrobe } from '../shop/WardrobeProvider';
 import { Alert, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Label, Tactile } from '../../design-system/components';
@@ -11,15 +14,18 @@ const checkInDate = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Lisbon',
 });
 
-type Props = { spot: DemoSpot; city: string; country: string; flag: string; close: () => void };
+type Props = { cityId: string; spot: DemoSpot; city: string; country: string; flag: string; close: () => void };
 
-export function SpotDetails({ spot, city, country, flag, close }: Props) {
+export function SpotDetails({ cityId, spot, city, country, flag, close }: Props) {
+  const { checkIn, destinations } = useWardrobe();
+  const alreadyVisited = useRef(spot.done).current;
+  const destination = destinations.find(item => item.id === cityId);
   const { bottom } = useSafeAreaInsets();
   const distanceMeters = distanceInMeters(mockUserLocation, spot.coordinates);
   const visitDate = spot.done && spot.checkedInAt ? checkInDate.format(new Date(spot.checkedInAt)) : null;
   const ready = canCheckIn({ done: spot.done, distanceMeters });
   const tone = spot.done ? tones.green : ready ? tones.violet : tones.peach;
-  const status = spot.done ? 'Carimbo conquistado' : ready ? 'Dentro do raio de check-in' : 'Fora do raio de check-in';
+  const status = spot.done ? 'Carimbo conquistado' : ready ? 'Você chegou!' : 'Fora do raio de check-in';
 
   async function openMap() {
     const query = encodeURIComponent([spot.name, city, country].join(', '));
@@ -32,7 +38,9 @@ export function SpotDetails({ spot, city, country, flag, close }: Props) {
   }
 
   return <Modal transparent animationType="fade" onRequestClose={close}>
-    <View style={styles.overlay}>
+    {!alreadyVisited && spot.done && destination ? (
+      <CheckInReward destination={destination} name={spot.name} close={close} />
+    ) : <View style={styles.overlay}>
       <Pressable style={StyleSheet.absoluteFill} onPress={close} accessible={false} />
       <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: Math.max(bottom, space.lg) }]}>
         <View style={styles.header}>
@@ -54,8 +62,8 @@ export function SpotDetails({ spot, city, country, flag, close }: Props) {
             <View style={[styles.chip, { backgroundColor: colors.gold }]}>
               <Icon name="star" size={16} color={colors.goldInk} />
               <Label variant="small" style={[styles.bold, { color: colors.goldInk }]}
-                accessibilityLabel={spot.done ? '100 pontos ganhos' : '100 pontos disponíveis'}>
-                {spot.done ? '100' : '+100'}
+                accessibilityLabel={CHECK_IN_POINTS + (spot.done ? ' pontos ganhos' : ' pontos disponíveis')}>
+                {spot.done ? CHECK_IN_POINTS : '+' + CHECK_IN_POINTS}
               </Label>
             </View>
             {visitDate && <View style={[styles.chip, { backgroundColor: colors.green }]}>
@@ -70,14 +78,15 @@ export function SpotDetails({ spot, city, country, flag, close }: Props) {
               <Label style={[styles.bold, { color: tone.ink, flex: 1 }]}>{status}</Label>
             </View>
             {!spot.done && <Label variant="small">{ready
-              ? 'Você está perto o suficiente! Nesta prévia, o check-in ainda não registra visitas.'
+              ? `Registre sua visita para ganhar um carimbo e ${CHECK_IN_POINTS} pontos nesta sessão de demonstração.`
               : `Para ganhar o carimbo, fique a menos de ${CHECK_IN_RADIUS_METERS} m deste lugar.`}</Label>}
           </View>
           <Label variant="small" style={styles.muted}>Distância em linha reta a partir da localização simulada em Lisboa.</Label>
         </ScrollView>
-        <Button onPress={openMap} icon="route">Abrir no mapa</Button>
+        {ready && <Button onPress={() => checkIn(cityId, spot.name)} icon="pin-check">Fazer check-in</Button>}
+        <Button secondary={ready} onPress={openMap} icon="route">Abrir no mapa</Button>
       </View>
-    </View>
+    </View>}
   </Modal>;
 }
 
