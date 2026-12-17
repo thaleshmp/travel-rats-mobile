@@ -1,8 +1,8 @@
 export type HatStyle = 'cap' | 'beret' | 'explorer';
-export type GearCategory = 'shirt' | 'hat' | 'backpack' | 'flag';
+export type GearCategory = 'shirt' | 'hat' | 'backpack' | 'flag' | 'background';
 export type Appearance = { shirt: string; backpack: string; hat: { style: HatStyle; color: string }; flag: string | null };
 export type Milestone = { scope: 'city' | 'country'; place: string; kind: 'visit' | 'progress'; target: number };
-export type Gear = { id: string; name: string; category: GearCategory; color: string; hatStyle?: HatStyle; price: number; rule?: Milestone; description: string };
+export type Gear = { id: string; name: string; category: GearCategory; color: string; hatStyle?: HatStyle; price: number; level?: number; rule?: Milestone; description: string };
 export type TravelProgress = Record<string, { visited: boolean; completed: number; total: number }>;
 export const catalog: Gear[] = [
   { id: 'cap', name: 'Boné de partida', category: 'hat', color: '#83BE52', hatStyle: 'cap', price: 0, description: 'Toda aventura começa com um primeiro passo.' },
@@ -10,6 +10,11 @@ export const catalog: Gear[] = [
   { id: 'forest', name: 'Camiseta floresta', category: 'shirt', color: '#397326', price: 0, description: 'Para quem sempre escolhe o caminho mais verde.' },
   { id: 'terra', name: 'Camiseta terracota', category: 'shirt', color: '#C16840', price: 0, description: 'Um tom quentinho para levar pelo mundo.' },
   { id: 'bag', name: 'Mochila de partida', category: 'backpack', color: '#DB943A', price: 0, description: 'Cabe um mundo de histórias aqui.' },
+  { id: 'classic', category: 'background', name: 'Fundo clássico', color: '#F4F0FA', price: 0, description: 'O cenário original da Home.' },
+  { id: 'berry', category: 'hat', hatStyle: 'beret', name: 'Boina amora', color: '#AB3068', level: 8, price: 0, description: 'Uma boina exclusiva para explorar a cidade.' },
+  { id: 'dusk', category: 'background', name: 'Fundo entardecer', color: '#FFCEAD', level: 8, price: 0, description: 'O último sol do dia entre as colinas.' },
+  { id: 'night', category: 'background', name: 'Fundo noite estrelada', color: '#49417F', level: 9, price: 0, description: 'Montanhas sob a luz da lua.' },
+  { id: 'aurora', category: 'backpack', name: 'Mochila aurora', color: '#239E93', level: 10, price: 0, description: 'Uma mochila exclusiva para as próximas viagens.' },
   { id: 'ocean', name: 'Boné oceano', category: 'hat', color: '#398EB5', hatStyle: 'cap', price: 150, description: 'Um pedacinho do mar para qualquer destino.' },
   { id: 'sunset', name: 'Camiseta pôr do sol', category: 'shirt', color: '#D85E7D', price: 200, description: 'Para colecionar finais de tarde inesquecíveis.' },
   { id: 'skybag', name: 'Mochila céu', category: 'backpack', color: '#4989BE', price: 300, description: 'Leve nas costas. Cheia de possibilidades.' },
@@ -27,10 +32,12 @@ export function ruleProgress(rule: Milestone, travel: TravelProgress) {
   if (rule.kind === 'visit') return place.visited ? 100 : 0;
   return place.total > 0 ? Math.min(100, Math.floor(place.completed / place.total * 100)) : 0;
 }
-export function isUnlocked(item: Gear, travel: TravelProgress) {
+export function isUnlocked(item: Gear, travel: TravelProgress, level = 0) {
+  if (item.level) return level >= item.level;
   return !item.rule || ruleProgress(item.rule, travel) >= (item.rule.kind === 'visit' ? 100 : item.rule.target);
 }
 export function requirement(item: Gear) {
+  if (item.level) return 'Exclusivo do nível ' + item.level;
   const rule = item.rule;
   if (!rule) return 'Disponível para você';
   if (rule.kind === 'visit') return `Faça seu primeiro check-in em ${rule.place}`;
@@ -38,7 +45,7 @@ export function requirement(item: Gear) {
   return rule.target === 100 ? `Complete ${rule.place}` : `Complete ${rule.target}% de ${rule.place}`;
 }
 export type Wardrobe = { balance: number; owned: string[]; equipped: Record<Exclude<Gear['category'], 'flag'>, string> & Partial<Record<'flag', string>> };
-export const initialWardrobe: Wardrobe = { balance: 400, owned: ['cap', 'uva', 'forest', 'terra', 'bag'], equipped: { hat: 'cap', shirt: 'uva', backpack: 'bag' } };
+export const initialWardrobe: Wardrobe = { balance: 400, owned: ['cap', 'uva', 'forest', 'terra', 'bag', 'classic'], equipped: { background: 'classic', hat: 'cap', shirt: 'uva', backpack: 'bag' } };
 export function acquire(state: Wardrobe, id: string, travel: TravelProgress): Wardrobe {
   const item = catalog.find((gear) => gear.id === id);
   if (!item || !isUnlocked(item, travel) || state.owned.includes(id) || state.balance < item.price) return state;

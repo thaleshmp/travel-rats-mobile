@@ -1,13 +1,14 @@
 import { createContext, ReactNode, useContext, useState } from 'react';
 import { destinations as initialDestinations, type Destination } from '../../demo/destinations';
-import { mockUserLocation } from '../../demo/travel';
+import { visitReward } from '../itinerary/progression';
+import { player, mockUserLocation } from '../../demo/travel';
 import { passportCountries } from '../passport/demo';
 import { registerVisit } from '../itinerary/proximity';
-import { acquire, equip, initialWardrobe, TravelProgress, Wardrobe } from './catalog';
+import { catalog, acquire, equip, initialWardrobe, TravelProgress, Wardrobe } from './catalog';
 
 export const CHECK_IN_POINTS = 100;
 
-type Session = { wardrobe: Wardrobe; destinations: Destination[] };
+type Session = { player: typeof player; wardrobe: Wardrobe; destinations: Destination[] };
 type Demo = Session & {
   demoTravel: TravelProgress;
   countries: typeof passportCountries;
@@ -28,7 +29,7 @@ function travelProgress(destinations: Destination[]): TravelProgress {
 
 // A visit and its reward are one session-only update.
 export function WardrobeProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session>({ wardrobe: initialWardrobe, destinations: initialDestinations });
+  const [session, setSession] = useState<Session>({ player, wardrobe: initialWardrobe, destinations: initialDestinations });
   function checkIn(cityId: string, name: string) {
     const now = new Date().toISOString();
     setSession(current => {
@@ -41,9 +42,15 @@ export function WardrobeProvider({ children }: { children: ReactNode }) {
         ...city, spots, visitedCount, visited: true, places: [...city.places, name],
         stamps: city.stamps.map(stamp => stamp.kind === 'tour' ? { ...stamp, progress: visitedCount } : stamp),
       };
+      const { xp } = visitReward(visitedCount, spots.length);
+      const totalXp = current.player.xp + xp;
+      const level = current.player.level + Math.floor(totalXp / current.player.targetXp);
+      const rewards = catalog.filter(item => item.level && item.level > current.player.level && item.level <= level);
       return {
+        player: { ...current.player, level, xp: totalXp % current.player.targetXp },
         destinations: current.destinations.map(item => item === city ? updated : item),
-        wardrobe: { ...current.wardrobe, balance: current.wardrobe.balance + CHECK_IN_POINTS },
+        wardrobe: { ...current.wardrobe, owned: [...current.wardrobe.owned, ...rewards.map(item => item.id)],
+          balance: current.wardrobe.balance + CHECK_IN_POINTS },
       };
     });
   }

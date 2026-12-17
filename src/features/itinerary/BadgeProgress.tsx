@@ -6,11 +6,8 @@ import { Button, Label, Progress, Surface, Tactile } from '../../design-system/c
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts } from '../../design-system/tokens';
 
-export const badges = [
-  { name: 'Cobre', fraction: 1 / 3, fill: '#F6DDC9', edge: '#D5A17B', ink: '#94552E' },
-  { name: 'Prata', fraction: 2 / 3, fill: '#E8EDF3', edge: '#BCC8D5', ink: '#596B80' },
-  { name: 'Ouro', fraction: 1, fill: colors.gold, edge: colors.goldEdge, ink: colors.goldInk },
-] as const;
+import { badges } from './progression';
+export { badges } from './progression';
 
 export function BadgeProgress({ visited, total, floating = false, inline = false, city = 'Lisboa' }: { floating?: boolean; city?: string; visited: number; total: number; inline?: boolean }) {
   const [selected, setSelected] = useState<(typeof badges)[number] | null>(null);

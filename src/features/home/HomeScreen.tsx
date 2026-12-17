@@ -1,3 +1,4 @@
+import { AvatarScene } from '../../components/illustrations/Backdrop';
 import { SpotDetails } from '../itinerary/SpotDetails';
 import { canCheckIn, CHECK_IN_RADIUS_METERS, orderByProximity } from '../itinerary/proximity';
 import { useContext, useRef } from 'react';
@@ -12,7 +13,7 @@ import { Traveler } from '../../components/illustrations/Traveler';
 import { Button, Label, OrbitButton, Progress, Surface, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts, radius, space } from '../../design-system/tokens';
-import { player, mockUserLocation } from '../../demo/travel';
+import { mockUserLocation } from '../../demo/travel';
 import { appearance } from '../shop/catalog';
 import { useWardrobe } from '../shop/WardrobeProvider';
 
@@ -31,7 +32,7 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
   const router = useRouter();
   const { logout } = useContext(Auth);
   const [panel, setPanel] = useState<Panel | null>(null);
-  const { wardrobe, equipItem, destinations, countries: passportCountries } = useWardrobe();
+  const { player, wardrobe, equipItem, destinations, countries: passportCountries } = useWardrobe();
   const lisbon = destinations.find(city => city.id === 'lisboa')!;
   const { spots, visitedCount: visited } = lisbon;
   const [checkInName, setCheckInName] = useState<string | null>(null);
@@ -157,7 +158,9 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
         </View>}
         <View style={styles.character}>
           {compact && <View style={styles.bubble}><Label variant="small" style={{ fontFamily: fonts.bold }}>Partiu explorar?</Label><View style={styles.bubbleTip} /></View>}
-          <AnimatedTraveler size={compact ? 190 : avatarSize} active={panel === null} {...look} />
+          <AvatarScene id={wardrobe.equipped.background} size={compact ? 190 : avatarSize}>
+            <AnimatedTraveler size={compact ? 190 : avatarSize} active={panel === null} {...look} />
+          </AvatarScene>
         </View>
         <View pointerEvents="box-none" style={compact ? styles.compactOrbit : [StyleSheet.absoluteFill, { left: -orbitOutset, right: -orbitOutset }]}>
           {orbitActions.map(({ angle, ...action }) => {
@@ -280,7 +283,7 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
             </>}
             {panel === 'style' && <>
               <Label style={styles.muted}>Escolha a camiseta do seu companheiro de viagem.</Label>
-              <View style={{ alignItems: 'center' }}><Traveler size={185} {...look} /></View>
+              <View style={{ alignItems: 'center' }}><AvatarScene id={wardrobe.equipped.background} size={185}><Traveler size={185} {...look} /></AvatarScene></View>
               <View style={styles.swatches}>{outfits.map((outfit) => <Tactile key={outfit.name} onPress={() => equipItem(outfit.id)} accessibilityLabel={`Camiseta ${outfit.name}`} accessibilityState={{ selected: shirt === outfit.color }} style={[styles.swatch, { borderColor: shirt === outfit.color ? colors.violet : colors.line }]}><View style={[styles.colorDot, { backgroundColor: outfit.color }]}>{shirt === outfit.color && <Icon name="check" color="white" size={21} />}</View><Label variant="small">{outfit.name}</Label></Tactile>)}</View>
               <Button onPress={close} icon="check">Pronto para explorar</Button>
               <Button secondary icon="store" onPress={() => { close(); router.push('/loja'); }}>Ver meu guarda-roupa</Button>
