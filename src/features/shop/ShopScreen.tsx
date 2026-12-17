@@ -22,7 +22,7 @@ export default function ShopScreen() {
   const [message, setMessage] = useState('');
   const close = () => { setSelected(null); setMessage(''); };
   const owned = selected ? wardrobe.owned.includes(selected.id) : false;
-  const unlocked = selected ? isUnlocked(selected, demoTravel, player.level) : false;
+  const unlocked = selected ? owned || isUnlocked(selected, demoTravel, player.level) : false;
   const equipped = selected ? wardrobe.equipped[selected.category] === selected.id : false;
   const affordable = selected ? wardrobe.balance >= selected.price : false;
   const disabled = !selected || equipped || (!owned && (!unlocked || !affordable));
@@ -48,7 +48,7 @@ export default function ShopScreen() {
       <View style={styles.section}><Label variant="eyebrow" style={styles.muted}>{filter === 'Meus itens' ? 'SEU GUARDA-ROUPA' : filter === 'Conquistas' ? 'HISTÓRIAS QUE VIRAM RECOMPENSAS' : 'ENCONTRE SEU PRÓXIMO FAVORITO'}</Label><Label variant="small" style={styles.muted}>{visible.length} itens</Label></View>
       <View style={styles.grid}>{visible.map((item) => {
         const hasItem = wardrobe.owned.includes(item.id);
-        const available = isUnlocked(item, demoTravel, player.level);
+        const available = hasItem || isUnlocked(item, demoTravel, player.level);
         const wearing = wardrobe.equipped[item.category] === item.id;
         const status = wearing ? 'Equipado' : hasItem ? 'No guarda-roupa' : !available ? 'Bloqueado' : item.price === 0 ? 'Resgatar grátis' : `${item.price} pontos`;
         return <Tactile key={item.id} accessibilityLabel={`${item.name}. ${status}. Ver item`} onPress={() => { setSelected(item); setMessage(''); }} style={[styles.item, { width: compact ? '100%' : '48%' }]}>

@@ -13,8 +13,7 @@ const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036
 
 
 export default function ExploreScreen() {
-  const { destinations } = useWardrobe();
-  const nearby = destinations.find(city => city.id === 'lisboa')!;
+  const { destinations, activeCity: nearby } = useWardrobe();
   const router = useRouter();
   const [query, setQuery] = useState('');
   const term = normalize(query);
@@ -62,15 +61,15 @@ export default function ExploreScreen() {
           <Surface style={{ gap: space.md, padding: space.lg }}>
             <View style={styles.header}>
               <View style={{ flex: 1 }}>
-                <Label variant="heading">Lisboa {nearby.flag}</Label>
+                <Label variant="heading">{nearby.name} {nearby.flag}</Label>
                 <Label variant="small" style={styles.muted}>{nearby.visitedCount} de {nearby.spots.length} lugares visitados</Label>
               </View>
-              <Lisbon width={92} height={60} />
+              {nearby.id === 'lisboa' && <Lisbon width={92} height={60} />}
             </View>
             <Progress value={nearby.visitedCount} total={nearby.spots.length} />
-            <Button onPress={() => open(nearby)}>Explorar Lisboa</Button>
+            <Button onPress={() => open(nearby)}>{`Explorar ${nearby.name}`}</Button>
           </Surface>
-          <Label variant="small" style={styles.muted}>Localização simulada em Lisboa</Label>
+          <Label variant="small" style={styles.muted}>Localização simulada em {nearby.name}</Label>
         </View>
         {section('CONTINUE EXPLORANDO', destinations.filter(city => city !== nearby && city.visited))}
         {section('DESCUBRA O MUNDO', destinations.filter(city => city !== nearby && !city.visited))}

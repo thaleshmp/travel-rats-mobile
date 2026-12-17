@@ -1,3 +1,4 @@
+import { DevPanel } from './DevPanel';
 import { AvatarScene } from '../../components/illustrations/Backdrop';
 import { SpotDetails } from '../itinerary/SpotDetails';
 import { canCheckIn, CHECK_IN_RADIUS_METERS, orderByProximity } from '../itinerary/proximity';
@@ -13,7 +14,6 @@ import { Traveler } from '../../components/illustrations/Traveler';
 import { Button, Label, OrbitButton, Progress, Surface, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts, radius, space } from '../../design-system/tokens';
-import { mockUserLocation } from '../../demo/travel';
 import { appearance } from '../shop/catalog';
 import { useWardrobe } from '../shop/WardrobeProvider';
 
@@ -32,13 +32,14 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
   const router = useRouter();
   const { logout } = useContext(Auth);
   const [panel, setPanel] = useState<Panel | null>(null);
-  const { player, wardrobe, equipItem, destinations, countries: passportCountries } = useWardrobe();
-  const lisbon = destinations.find(city => city.id === 'lisboa')!;
-  const { spots, visitedCount: visited } = lisbon;
+  const { player, wardrobe, equipItem, activeCity, location, countries: passportCountries } = useWardrobe();
+  const [debug, setDebug] = useState(false);
+  const openCity = () => router.push({ pathname: '/roteiro-v2', params: { city: activeCity.id } });
+  const { spots, visitedCount: visited } = activeCity;
   const [checkInName, setCheckInName] = useState<string | null>(null);
   const checkInSpot = spots.find(item => item.name === checkInName);
   function openCheckIn() {
-    const nearby = orderByProximity(spots, mockUserLocation).find(canCheckIn);
+    const nearby = orderByProximity(spots, location).find(canCheckIn);
     if (nearby) setCheckInName(nearby.name);
     else setPanel('checkin');
   }
@@ -47,7 +48,7 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
   const countries = passportCountries.filter(hasVisited);
   const cities = countries.flatMap(country => country.cities.filter(city => city.visited));
   const achievements = cities.flatMap(city => city.stamps.filter(isEarned).map(stamp => ({ city, stamp })));
-  const nextStamp = cities.find(city => city.id === 'lisboa')?.stamps
+  const nextStamp = cities.find(city => city.id === activeCity.id)?.stamps
     .filter(stamp => !isEarned(stamp))
     .sort((a, b) => b.progress / b.target - a.progress / a.target)[0];
   const slides = ['Sua aventura atual', 'Minha jornada', ...(nextStamp ? ['Próxima conquista'] : [])];
@@ -90,24 +91,24 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
     <Surface style={[styles.slide, styles.adventureSlide, { width: stageWidth }]}>
       <View style={styles.cardHeading}>
         <View style={{ flex: 1 }}>
-          <Label variant="heading">Lisboa 🇵🇹</Label>
+          <Label variant="heading">{activeCity.name} {activeCity.flag}</Label>
           <Label variant="small" style={styles.muted}>{visited} de {spots.length} lugares visitados</Label>
         </View>
-        {stageWidth >= 280 && fontScale <= 1.1 && <Lisbon width={86} height={52} />}
+        {activeCity.id === 'lisboa' && stageWidth >= 280 && fontScale <= 1.1 && <Lisbon width={86} height={52} />}
       </View>
       <View>
-        <BadgeProgress inline visited={visited} total={spots.length} />
+        <BadgeProgress city={activeCity.name} inline visited={visited} total={spots.length} />
         <Label variant="small" style={{ fontFamily: fonts.bold, color: colors.greenInk }}>
-          {next ? `${next.remaining === 1 ? 'Falta 1 lugar' : `Faltam ${next.remaining} lugares`} para a ${next.name.toLowerCase()}!` : 'Você conquistou o ouro em Lisboa!'}
+          {next ? `${next.remaining === 1 ? 'Falta 1 lugar' : `Faltam ${next.remaining} lugares`} para a ${next.name.toLowerCase()}!` : `Você conquistou o ouro em ${activeCity.name}!`}
         </Label>
       </View>
-      <Button onPress={() => router.push('/roteiro-v2')}>Explorar Lisboa</Button>
+      <Button onPress={openCity}>{`Explorar ${activeCity.name}`}</Button>
     </Surface>
   ) : (
       <Surface style={[styles.adventure, !compact && styles.filledAdventure]}>
         <View style={styles.cardHeading}>
           <View style={styles.cityStamp}><Icon name="route" color={colors.violet} size={28} /></View>
-          <View style={{ flex: 1 }}><Label variant="heading">Olá, Lisboa!</Label><Label variant="small" style={{ color: colors.muted }}>{spots.find(spot => !spot.done)?.name ?? 'Cidade completa!'}</Label></View>
+          <View style={{ flex: 1 }}><Label variant="heading">Olá, {activeCity.name}!</Label><Label variant="small" style={{ color: colors.muted }}>{spots.find(spot => !spot.done)?.name ?? 'Cidade completa!'}</Label></View>
         </View>
         <View style={styles.progressGroup}>
         <View style={styles.progressLabel}><Label variant="small" style={{ fontFamily: fonts.bold }}>{visited} de {spots.length} spots</Label><Label variant="small" style={{ color: colors.greenInk }}>Só mais {spots.length - visited} para o ouro</Label></View>
@@ -123,15 +124,15 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
     <ScrollView contentContainerStyle={[styles.page, compact ? { minHeight: availableHeight } : { height: availableHeight }]} showsVerticalScrollIndicator={false} bounces={false}>
       <View style={compact ? undefined : { height: topHeight }}>
       <View style={styles.header}>
-        <Pressable onLongPress={() => router.push('/design')} style={styles.brand}><View style={styles.brandMark}><Icon name="route" size={21} color={colors.violet} /></View><Label style={styles.wordmark}>travel rats<Label style={{ color: colors.violet }}>.</Label></Label></Pressable>
+        <Pressable delayLongPress={__DEV__ ? 1500 : 500} onLongPress={__DEV__ ? () => setDebug(true) : () => router.push('/design')} style={styles.brand}><View style={styles.brandMark}><Icon name="route" size={21} color={colors.violet} /></View><Label style={styles.wordmark}>travel rats<Label style={{ color: colors.violet }}>.</Label></Label></Pressable>
         <Pressable onPress={logout} accessibilityRole="button" hitSlop={6}><Label variant="small" style={{ color: colors.violetDark }}>Sair</Label></Pressable>
         <View style={styles.points} accessibilityLabel={`Saldo: ${wardrobe.balance} pontos de demonstração`}><Icon name="star" color={colors.goldInk} size={16} /><Label style={styles.pointsText}>{wardrobe.balance}</Label></View>
       </View>
 
       <View style={styles.intro}>
-        <Tactile onPress={() => setPanel('city')} accessibilityLabel="Escolher cidade. Lisboa, Portugal" style={styles.cityChip}>
+        <Tactile onPress={() => setPanel('city')} accessibilityLabel={activeCity.name + ", " + activeCity.country} style={styles.cityChip}>
           <View style={styles.cityChipRow}>
-            <Icon name="pin" size={15} color={colors.violet} /><Label variant="small" style={styles.cityText}>LISBOA, PORTUGAL</Label><Icon name="chevron" size={13} color={colors.violet} />
+            <Icon name="pin" size={15} color={colors.violet} /><Label variant="small" style={styles.cityText}>{activeCity.name.toUpperCase()}, {activeCity.country.toUpperCase()}</Label><Icon name="chevron" size={13} color={colors.violet} />
           </View>
         </Tactile>
         <Label variant="title" accessibilityRole="header" style={styles.title}>
@@ -184,7 +185,7 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
         <View style={styles.carouselHeader}>
           <Pressable style={{ flex: 1, paddingVertical: space.sm }} onLongPress={() => router.push('/home-v1')}
             accessibilityHint="Segure para abrir a Home original.">
-            <Label variant="eyebrow" style={styles.muted}>{slides[page].toUpperCase()}</Label>
+            <Label variant="eyebrow" style={styles.muted}>{(slides[page] ?? slides[0]).toUpperCase()}</Label>
           </Pressable>
           <View style={styles.pagination}>
             <Pressable accessibilityRole="button" accessibilityLabel="Card anterior" style={styles.arrowTarget}
@@ -238,11 +239,11 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
               </View>
               <View style={{ flex: 1 }}>
                 <Label variant="heading">{nextStamp.name}</Label>
-                <Label variant="small" style={styles.muted}>Lisboa · {nextStamp.progress} de {nextStamp.target}</Label>
+                <Label variant="small" style={styles.muted}>{activeCity.name} · {nextStamp.progress} de {nextStamp.target}</Label>
               </View>
             </View>
             <Label>{nextStamp.rule}</Label>
-            <Button onPress={() => router.push('/roteiro-v2')}>Explorar Lisboa</Button>
+            <Button onPress={openCity}>{`Explorar ${activeCity.name}`}</Button>
           </Surface>}
         </ScrollView>
       </>}
@@ -250,8 +251,9 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
     </ScrollView>
     </View>
 
-    {checkInSpot && <SpotDetails spot={checkInSpot} cityId={lisbon.id} city={lisbon.name} country={lisbon.country}
-      flag={lisbon.flag} close={() => setCheckInName(null)} />}
+    {__DEV__ && debug && <DevPanel close={() => { setDebug(false); goToSlide(0); }} />}
+    {checkInSpot && <SpotDetails spot={checkInSpot} cityId={activeCity.id} city={activeCity.name} country={activeCity.country}
+      flag={activeCity.flag} close={() => setCheckInName(null)} />}
     <Modal visible={panel !== null} transparent animationType="fade" onRequestClose={close}>
       <View style={styles.modalFrame}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Fechar painel" accessibilityRole="button" />
@@ -288,10 +290,10 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
               <Button onPress={close} icon="check">Pronto para explorar</Button>
               <Button secondary icon="store" onPress={() => { close(); router.push('/loja'); }}>Ver meu guarda-roupa</Button>
             </>}
-            {panel === 'city' && <><Label style={styles.muted}>Nossa primeira aventura começa em Lisboa.</Label><Surface style={{ gap: space.md }}><Label variant="heading">Lisboa, Portugal</Label><Label>12 spots. Muitas histórias pelo caminho.</Label><Button onPress={close} icon="check">Explorar Lisboa</Button></Surface><Label variant="small" style={styles.muted}>Novas cidades chegam nas próximas aventuras.</Label></>}
+            {panel === 'city' && <Surface style={{ gap: space.md }}><Label variant="heading">{activeCity.name}, {activeCity.country}</Label><Label>{spots.length} lugares</Label><Button onPress={() => { close(); openCity(); }} icon="check">{`Explorar ${activeCity.name}`}</Button></Surface>}
             {panel === 'checkin' && <>
-              <Label style={styles.muted}>Nenhum novo lugar a menos de {CHECK_IN_RADIUS_METERS} m da localização simulada em Lisboa.</Label>
-              <Button onPress={() => { close(); router.push('/roteiro-v2'); }}>Explorar Lisboa</Button>
+              <Label style={styles.muted}>Nenhum novo lugar a menos de {CHECK_IN_RADIUS_METERS} m da localização simulada em {activeCity.name}.</Label>
+              <Button onPress={() => { close(); openCity(); }}>{`Explorar ${activeCity.name}`}</Button>
             </>}
           </ScrollView>
         </View>

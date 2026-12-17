@@ -16,9 +16,9 @@ import { ItineraryTrail } from './ItineraryTrail';
 type DemoSpot = Destination['spots'][number];
 
 
-export default function ItineraryScreen({ version = 'classic', cityId = 'lisboa' }: { version?: 'classic' | 'trail'; cityId?: string }) {
-  const { destinations } = useWardrobe();
-  const destination = destinations.find(city => city.id === cityId) ?? destinations.find(city => city.id === 'lisboa')!;
+export default function ItineraryScreen({ version = 'classic', cityId }: { version?: 'classic' | 'trail'; cityId?: string }) {
+  const { destinations, activeCity } = useWardrobe();
+  const destination = destinations.find(city => city.id === cityId) ?? activeCity;
   const { spots, visitedCount: visited, name, country, flag } = destination;
   const isLisbon = destination.id === 'lisboa';
   const isTrail = version === 'trail';
@@ -74,7 +74,7 @@ export default function ItineraryScreen({ version = 'classic', cityId = 'lisboa'
       <View style={styles.section}><Label variant="eyebrow" style={styles.muted}>01 · OS PRIMEIROS PASSOS</Label><Icon name="check" size={18} color={colors.greenInk} /></View>
       <Tactile onPress={() => setShowVisited(!showVisited)} accessibilityState={{ expanded: showVisited }} accessibilityLabel={showVisited ? 'Recolher spots visitados' : 'Mostrar spots visitados'} style={styles.visitedToggle}>
         <View style={styles.doneBadge}><Icon name="check" color={colors.greenInk} size={21} /></View>
-        <View style={{ flex: 1 }}><Label style={{ fontFamily: fonts.bold }}>Já virou história</Label><Label variant="small" style={styles.muted}>Lisboa · {visited} spots visitados</Label></View>
+        <View style={{ flex: 1 }}><Label style={{ fontFamily: fonts.bold }}>Já virou história</Label><Label variant="small" style={styles.muted}>{name} · {visited} spots visitados</Label></View>
         <View style={{ transform: [{ rotate: showVisited ? '-90deg' : '90deg' }] }}><Icon name="chevron" size={18} color={colors.greenInk} /></View>
       </Tactile>
       {showVisited && <View style={{ marginTop: space.lg }}>{spots.slice(0, visited).map(spotCard)}</View>}

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Label, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts, radius, space, tones } from '../../design-system/tokens';
-import { mockUserLocation } from '../../demo/travel';
+
 import type { DemoSpot } from '../../types/spot';
 import { canCheckIn, CHECK_IN_RADIUS_METERS, distanceInMeters, formatDistance } from './proximity';
 
@@ -17,11 +17,11 @@ const checkInDate = new Intl.DateTimeFormat('pt-BR', {
 type Props = { cityId: string; spot: DemoSpot; city: string; country: string; flag: string; close: () => void };
 
 export function SpotDetails({ cityId, spot, city, country, flag, close }: Props) {
-  const { checkIn, destinations } = useWardrobe();
+  const { checkIn, destinations, location, activeCity } = useWardrobe();
   const alreadyVisited = useRef(spot.done).current;
   const destination = destinations.find(item => item.id === cityId);
   const { bottom } = useSafeAreaInsets();
-  const distanceMeters = distanceInMeters(mockUserLocation, spot.coordinates);
+  const distanceMeters = distanceInMeters(location, spot.coordinates);
   const visitDate = spot.done && spot.checkedInAt ? checkInDate.format(new Date(spot.checkedInAt)) : null;
   const ready = canCheckIn({ done: spot.done, distanceMeters });
   const tone = spot.done ? tones.green : ready ? tones.violet : tones.peach;
@@ -81,7 +81,7 @@ export function SpotDetails({ cityId, spot, city, country, flag, close }: Props)
               ? `Registre sua visita para ganhar um carimbo e ${CHECK_IN_POINTS} pontos nesta sessão de demonstração.`
               : `Para ganhar o carimbo, fique a menos de ${CHECK_IN_RADIUS_METERS} m deste lugar.`}</Label>}
           </View>
-          <Label variant="small" style={styles.muted}>Distância em linha reta a partir da localização simulada em Lisboa.</Label>
+          <Label variant="small" style={styles.muted}>Distância em linha reta a partir da localização simulada em {activeCity.name}.</Label>
         </ScrollView>
         {ready && <Button onPress={() => checkIn(cityId, spot.name)} icon="pin-check">Fazer check-in</Button>}
         <Button secondary={ready} onPress={openMap} icon="route">Abrir no mapa</Button>

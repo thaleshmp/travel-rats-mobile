@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Label, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts } from '../../design-system/tokens';
-import { mockUserLocation } from '../../demo/travel';
+import { useWardrobe } from '../shop/WardrobeProvider';
 import { canCheckIn, formatDistance, orderByProximity } from './proximity';
 import { PortoTrailBackground } from '../../components/illustrations/PortoTrailBackground';
 
@@ -19,7 +19,8 @@ const spotShapes = [
 ];
 
 export function ItineraryTrail({ city, spots, onSelect }: { city: string; spots: Spot[]; onSelect: (spot: Spot) => void }) {
-  const nearbySpots = orderByProximity(spots, mockUserLocation);
+  const { location, activeCity } = useWardrobe();
+  const nearbySpots = orderByProximity(spots, location);
   const [width, setWidth] = useState(320);
   const { fontScale } = useWindowDimensions();
   const size = Math.min(width - 24, 150 * Math.max(1, fontScale));
@@ -29,7 +30,7 @@ export function ItineraryTrail({ city, spots, onSelect }: { city: string; spots:
   return <View style={styles.section}>
     <Label variant="eyebrow" style={styles.eyebrow}>{city.toUpperCase()}, NO SEU RITMO</Label>
     <Label style={styles.copy}>Mais perto de você, na ordem que preferir.</Label>
-    <Label variant="small" style={styles.locationNote}>Localização simulada em Lisboa · distâncias em linha reta</Label>
+    <Label variant="small" style={styles.locationNote}>Localização simulada em {activeCity.name} · distâncias em linha reta</Label>
     <View onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)} style={{ height }}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <PortoTrailBackground width={width} height={height} rowHeight={rowHeight} count={spots.length} />
