@@ -64,7 +64,7 @@ export default function ItineraryScreen({ version = 'classic', destination = lis
         {isLisbon ? <Lisbon width={245} height={148} /> : <Label variant="title">{flag}</Label>}
       </View>
 
-      <BadgeProgress city={name} visited={visited} total={spots.length} />
+      {!isTrail && <BadgeProgress city={name} visited={visited} total={spots.length} />}
 
       {!isTrail && <>
       <View style={styles.section}><Label variant="eyebrow" style={styles.muted}>01 · OS PRIMEIROS PASSOS</Label><Icon name="check" size={18} color={colors.greenInk} /></View>
@@ -108,6 +108,7 @@ export default function ItineraryScreen({ version = 'classic', destination = lis
         <Rect width="100%" height="100%" fill={`url(#${fadeId})`} />
       </Svg>
     </Animated.View>
+    {isTrail && <BadgeProgress floating city={name} visited={visited} total={spots.length} />}
     </View>
 
     {selected && <SpotDetails spot={selected} city={name} country={country} flag={flag} close={close} />}

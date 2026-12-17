@@ -79,7 +79,7 @@ export function ItineraryTrail({ city, spots, onSelect }: { city: string; spots:
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: 30 },
+  section: { marginTop: 8 },
   eyebrow: { color: colors.violet, marginBottom: 8 },
   copy: { color: colors.muted, fontSize: 14, marginBottom: 4 },
   locationNote: { color: colors.muted, fontSize: 11, marginBottom: 22 },

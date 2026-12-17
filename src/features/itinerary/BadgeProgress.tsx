@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { CityMedal } from './CityMedal';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, Platform, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Label, Progress, Surface, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
@@ -11,7 +12,7 @@ export const badges = [
   { name: 'Ouro', fraction: 1, fill: colors.gold, edge: colors.goldEdge, ink: colors.goldInk },
 ] as const;
 
-export function BadgeProgress({ visited, total, inline = false, city = 'Lisboa' }: { city?: string; visited: number; total: number; inline?: boolean }) {
+export function BadgeProgress({ visited, total, floating = false, inline = false, city = 'Lisboa' }: { floating?: boolean; city?: string; visited: number; total: number; inline?: boolean }) {
   const [selected, setSelected] = useState<(typeof badges)[number] | null>(null);
   const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
@@ -44,7 +45,7 @@ export function BadgeProgress({ visited, total, inline = false, city = 'Lisboa' 
       </View>
   );
   return <>
-    {inline ? rail : <Surface style={styles.card}>
+    {inline ? rail : floating ? <FloatingMedals city={city} total={total} visited={visited} select={setSelected} /> : <Surface style={styles.card}>
       <Label style={{ fontFamily: fonts.bold }}>Seu caminho até o ouro</Label>
       {rail}
       <Label variant="small" style={{ color: colors.greenInk }}>{visited} de {total} lugares descobertos</Label>
@@ -59,8 +60,8 @@ export function BadgeProgress({ visited, total, inline = false, city = 'Lisboa' 
           </View>
           <ScrollView contentContainerStyle={styles.details}>
             {selected && <>
-              <View style={[styles.largeMedal, { backgroundColor: selected.fill, borderColor: selected.edge }]}><Icon name="star" size={44} color={selected.ink} /></View>
-              <Label variant="heading" accessibilityRole="header">{city} em {selected.name.toLowerCase()}</Label>
+              <CityMedal city={city} metal={selected.name} size={110} />
+              <Label variant="heading" accessibilityRole="header">{selected.name}</Label>
               <Label style={{ color: earned ? colors.greenInk : colors.muted, textAlign: 'center' }}>{earned ? 'Essa medalha já é sua!' : `Faltam ${Math.max(0, target - visited)} visitas para conquistar.`}</Label>
               <Label style={styles.description}>Descubra {target} dos {total} lugares de {city}, na ordem que quiser.</Label>
               <View style={{ alignSelf: 'stretch', gap: 8 }}>
@@ -76,7 +77,55 @@ export function BadgeProgress({ visited, total, inline = false, city = 'Lisboa' 
   </>;
 }
 
+type Badge = typeof badges[number];
+
+function FloatingMedals({ city, visited, total, select }: {
+  city: string; visited: number; total: number; select: (badge: Badge) => void;
+}) {
+  const sway = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const swing = (toValue: number, duration: number) => Animated.timing(sway, {
+      toValue, duration, easing: Easing.inOut(Easing.sin), isInteraction: false, useNativeDriver: Platform.OS !== 'web',
+    });
+    let active = true;
+    const loop = Animated.loop(Animated.sequence([swing(1, 850), swing(-1, 1700), swing(0, 850)]));
+    function motion(reduced: boolean) {
+      if (!active) return;
+      loop.reset();
+      sway.setValue(0);
+      if (!reduced) loop.start();
+    }
+    const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', motion);
+    void AccessibilityInfo.isReduceMotionEnabled().then(motion).catch(() => {});
+    return () => { active = false; listener.remove(); loop.stop(); };
+  }, [sway]);
+
+  return <View style={styles.dock} pointerEvents="box-none">
+    {badges.map((badge, index) => {
+      const goal = Math.ceil(total * badge.fraction);
+      const unlocked = visited >= goal;
+      const angle = index === 1 ? -5 : 5;
+      const rotate = sway.interpolate({ inputRange: [-1, 1], outputRange: [`${-angle}deg`, `${angle}deg`] });
+      return <Pressable key={badge.name} onPress={() => select(badge)} accessibilityRole="button"
+        accessibilityLabel={`${city}, ${badge.name}, ${Math.min(visited, goal)} de ${goal} lugares, ${unlocked ? 'conquistada' : 'bloqueada'}`}
+        accessibilityHint="Ver detalhes da medalha" style={styles.floatingButton}>
+        <Animated.View style={{ transform: [{ translateY: -15 }, { rotate }, { translateY: 15 }] }}>
+          <CityMedal city={city} metal={badge.name} size={44} />
+        </Animated.View>
+        <View style={[styles.indicator, { backgroundColor: unlocked ? colors.green : colors.surface }]}>
+          <Icon name={unlocked ? 'check' : 'lock'} size={11} color={unlocked ? colors.greenInk : colors.muted} />
+        </View>
+      </Pressable>;
+    })}
+  </View>;
+}
+
 const styles = StyleSheet.create({
+  dock: { position: 'absolute', right: 8, top: 0, bottom: 0, justifyContent: 'center', gap: 12, zIndex: 2 },
+  floatingButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center',
+    shadowColor: colors.ink, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.18, shadowRadius: 3 },
+  indicator: { position: 'absolute', bottom: 0, right: 0, width: 18, height: 18, borderRadius: 9,
+    alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line },
   card: { padding: 16, gap: 12 },
   // Only the last marker (100%) overflows the rail, by half a medal — so the
   // left gutter is smaller than the right to keep the group optically centred.
@@ -95,6 +144,5 @@ const styles = StyleSheet.create({
   sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 16 },
   close: { width: 48, height: 48, backgroundColor: colors.surface, borderColor: colors.line },
   details: { alignItems: 'center', gap: 16 },
-  largeMedal: { width: 94, height: 94, borderRadius: 47, borderWidth: 3, borderBottomWidth: 7, alignItems: 'center', justifyContent: 'center' },
   description: { color: colors.muted, textAlign: 'center' },
 });
