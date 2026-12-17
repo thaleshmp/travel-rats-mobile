@@ -4,13 +4,11 @@ import Svg, { Path } from 'react-native-svg';
 import { Label, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts } from '../../design-system/tokens';
-import { spots, mockUserLocation } from '../../demo/travel';
+import { mockUserLocation } from '../../demo/travel';
 import { canCheckIn, formatDistance, orderByProximity } from './proximity';
 import { PortoTrailBackground } from '../../components/illustrations/PortoTrailBackground';
 
-const nearbySpots = orderByProximity(spots, mockUserLocation);
-
-type Spot = (typeof spots)[number];
+import type { DemoSpot as Spot } from '../../types/spot';
 
 // Rounded silhouettes alternate independently of a spot's visit status.
 const spotShapes = [
@@ -20,7 +18,8 @@ const spotShapes = [
   'M78 5C111-2 144 20 152 49C162 79 148 104 132 128C115 152 83 161 53 151C23 143 4 122 5 91C5 64 15 45 35 36C53 27 55 10 78 5Z',
 ];
 
-export function ItineraryTrail({ onSelect }: { onSelect: (spot: Spot) => void }) {
+export function ItineraryTrail({ city, spots, onSelect }: { city: string; spots: Spot[]; onSelect: (spot: Spot) => void }) {
+  const nearbySpots = orderByProximity(spots, mockUserLocation);
   const [width, setWidth] = useState(320);
   const { fontScale } = useWindowDimensions();
   const size = Math.min(width - 24, 150 * Math.max(1, fontScale));
@@ -28,18 +27,18 @@ export function ItineraryTrail({ onSelect }: { onSelect: (spot: Spot) => void })
   const height = spots.length * rowHeight + 24;
 
   return <View style={styles.section}>
-    <Label variant="eyebrow" style={styles.eyebrow}>LISBOA, NO SEU RITMO</Label>
+    <Label variant="eyebrow" style={styles.eyebrow}>{city.toUpperCase()}, NO SEU RITMO</Label>
     <Label style={styles.copy}>Mais perto de você, na ordem que preferir.</Label>
-    <Label variant="small" style={styles.locationNote}>Localização simulada · distâncias em linha reta</Label>
+    <Label variant="small" style={styles.locationNote}>Localização simulada em Lisboa · distâncias em linha reta</Label>
     <View onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)} style={{ height }}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <PortoTrailBackground width={width} height={height} rowHeight={rowHeight} count={spots.length} />
       </View>
       {nearbySpots.map((spot, index) => {
         const ready = canCheckIn(spot);
-        const fill = spot.done ? colors.green : ready ? colors.violet : colors.lavender;
-        const edge = spot.done ? colors.greenEdge : ready ? colors.violetDark : colors.violetEdge;
-        const ink = spot.done ? colors.greenInk : ready ? colors.surface : colors.violetDark;
+        const fill = spot.done ? colors.green : ready ? colors.violet : colors.peach;
+        const edge = spot.done ? colors.greenEdge : ready ? colors.violetDark : colors.peachEdge;
+        const ink = spot.done ? colors.greenInk : ready ? colors.surface : colors.peachInk;
         return <Tactile key={spot.name} onPress={() => onSelect(spot)}
         accessibilityLabel={`${spot.name}. ${formatDistance(spot.distanceMeters)} de distância. ${spot.done ? 'Visitado. 100 pontos ganhos' : ready ? 'Check-in disponível nesta prévia. 100 pontos disponíveis' : 'A explorar. 100 pontos disponíveis'}. Ver detalhes`}
         style={[styles.stop, { left: index % 2 === 0 ? 12 : width - size - 12, top: 20 + index * rowHeight, width: size }]}>
@@ -70,8 +69,8 @@ export function ItineraryTrail({ onSelect }: { onSelect: (spot: Spot) => void })
           </View>}
         </View>
         <View style={styles.points}>
-          <Icon name="star" size={14} color={colors.goldInk} />
-          <Label variant="small" style={styles.pointsText}>{spot.done ? '+100 pontos' : '100 pontos'}</Label>
+          <Label variant="small" style={styles.pointsText}>100</Label>
+          <View style={{ transform: [{ translateY: -1 }] }}><Icon name="star" size={14} color={colors.goldInk} /></View>
         </View>
       </Tactile>;
       })}

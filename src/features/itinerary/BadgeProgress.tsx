@@ -5,59 +5,64 @@ import { Button, Label, Progress, Surface, Tactile } from '../../design-system/c
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts } from '../../design-system/tokens';
 
-const badges = [
+export const badges = [
   { name: 'Cobre', fraction: 1 / 3, fill: '#F6DDC9', edge: '#D5A17B', ink: '#94552E' },
   { name: 'Prata', fraction: 2 / 3, fill: '#E8EDF3', edge: '#BCC8D5', ink: '#596B80' },
   { name: 'Ouro', fraction: 1, fill: colors.gold, edge: colors.goldEdge, ink: colors.goldInk },
 ] as const;
 
-export function BadgeProgress({ visited, total }: { visited: number; total: number }) {
+export function BadgeProgress({ visited, total, inline = false, city = 'Lisboa' }: { city?: string; visited: number; total: number; inline?: boolean }) {
   const [selected, setSelected] = useState<(typeof badges)[number] | null>(null);
   const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
-  const railCenter = 34 * Math.max(1, fontScale);
+  const railCenter = inline ? 22 : 34 * Math.max(1, fontScale);
   const target = selected ? Math.ceil(total * selected.fraction) : 0;
   const earned = selected !== null && visited >= target;
   const close = () => setSelected(null);
 
-  return <>
-    <Surface style={styles.card}>
-      <Label style={{ fontFamily: fonts.bold }}>Seu caminho até o ouro</Label>
-      <View style={[styles.milestones, { minHeight: 76 * Math.max(1, fontScale) }]}>
+  const rail = (
+      <View style={[inline ? styles.inlineMilestones : styles.milestones, { minHeight: inline ? 44 : 76 * Math.max(1, fontScale) }]}>
         <View style={[styles.track, { top: railCenter - 7 }]}><Progress value={visited} total={total} /></View>
         {badges.map((badge) => {
           const threshold = Math.ceil(total * badge.fraction);
           const unlocked = visited >= threshold;
           return <Tactile key={badge.name} onPress={() => setSelected(badge)}
             accessibilityLabel={`Medalha de ${badge.name}. ${unlocked ? 'Conquistada' : 'Ainda não conquistada'}. ${threshold} de ${total} visitas. Ver conquista`}
-            style={[styles.marker, { left: `${threshold / total * 100}%`, top: railCenter - 22 }]}>
+            style={[styles.marker, inline && { height: 44 }, { left: `${threshold / total * 100}%`, top: railCenter - 22 }]}>
             <View style={[styles.medal, { backgroundColor: badge.fill, borderColor: badge.edge }]}>
               <Icon name="star" color={badge.ink} size={15} />
               <View style={[styles.status, { backgroundColor: unlocked ? colors.green : colors.surface }]}>
                 <Icon name={unlocked ? 'check' : 'lock'} size={9} color={unlocked ? colors.greenInk : colors.muted} />
               </View>
             </View>
+            {!inline && <>
             <Label variant="small" style={[styles.badgeName, { color: badge.ink }]}>{badge.name}</Label>
             <Label variant="small" style={styles.count}>{threshold}/{total}</Label>
+            </>}
           </Tactile>;
         })}
       </View>
+  );
+  return <>
+    {inline ? rail : <Surface style={styles.card}>
+      <Label style={{ fontFamily: fonts.bold }}>Seu caminho até o ouro</Label>
+      {rail}
       <Label variant="small" style={{ color: colors.greenInk }}>{visited} de {total} lugares descobertos</Label>
-    </Surface>
+    </Surface>}
     <Modal visible={selected !== null} transparent animationType="fade" onRequestClose={close}>
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Fechar conquista" onPress={close} />
         <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: Math.max(24, insets.bottom) }]}>
           <View style={styles.sheetHeader}>
-            <Label variant="eyebrow" style={{ color: colors.violet }}>CONQUISTAS DE LISBOA</Label>
+            <Label variant="eyebrow" style={{ color: colors.violet }}>CONQUISTAS DE {city.toUpperCase()}</Label>
             <Tactile accessibilityLabel="Fechar" onPress={close} style={styles.close}><Icon name="close" size={20} /></Tactile>
           </View>
           <ScrollView contentContainerStyle={styles.details}>
             {selected && <>
               <View style={[styles.largeMedal, { backgroundColor: selected.fill, borderColor: selected.edge }]}><Icon name="star" size={44} color={selected.ink} /></View>
-              <Label variant="heading" accessibilityRole="header">Lisboa em {selected.name.toLowerCase()}</Label>
+              <Label variant="heading" accessibilityRole="header">{city} em {selected.name.toLowerCase()}</Label>
               <Label style={{ color: earned ? colors.greenInk : colors.muted, textAlign: 'center' }}>{earned ? 'Essa medalha já é sua!' : `Faltam ${Math.max(0, target - visited)} visitas para conquistar.`}</Label>
-              <Label style={styles.description}>Descubra {target} dos {total} lugares de Lisboa, na ordem que quiser.</Label>
+              <Label style={styles.description}>Descubra {target} dos {total} lugares de {city}, na ordem que quiser.</Label>
               <View style={{ alignSelf: 'stretch', gap: 8 }}>
                 <Progress value={Math.min(visited, target)} total={target} />
                 <Label variant="small" style={styles.description}>{Math.min(visited, target)} de {target} visitas · {earned ? 'Conquistada' : 'Em progresso'}</Label>
@@ -75,6 +80,8 @@ const styles = StyleSheet.create({
   card: { padding: 16, gap: 12 },
   // Only the last marker (100%) overflows the rail, by half a medal — so the
   // left gutter is smaller than the right to keep the group optically centred.
+  // Reserve the last medal radius (14) and its status overhang (4) on the right.
+  inlineMilestones: { marginLeft: 4, marginRight: 22 },
   milestones: { marginLeft: 8, marginRight: 22 },
   // Both positions use the same centre; captions sit below the rail.
   track: { position: 'absolute', left: 0, right: 0 },

@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { useContext, useRef } from 'react';
 import { Auth } from '../../lib/AuthGate';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -10,15 +10,37 @@ import { Traveler } from '../../components/illustrations/Traveler';
 import { Button, Label, OrbitButton, Progress, Surface, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts, radius, space } from '../../design-system/tokens';
-import { spots, visited } from '../../demo/travel';
+import { player, spots, visited } from '../../demo/travel';
 import { appearance } from '../shop/catalog';
 import { useWardrobe } from '../shop/WardrobeProvider';
 
-type Panel = 'spots' | 'style' | 'city' | 'checkin';
-const titles: Record<Panel, string> = { spots: 'Pequenas grandes descobertas', style: 'Com a sua cara', city: 'O mundo te espera', checkin: 'Check-in' };
+import { Lisbon } from '../../components/illustrations/Lisbon';
+import { BadgeProgress, badges } from '../itinerary/BadgeProgress';
+import { hasVisited, isEarned, passportCountries } from '../passport/demo';
+
+const milestones = badges.map(badge => ({ ...badge, remaining: Math.ceil(spots.length * badge.fraction) - visited }));
+const next = milestones.find(badge => badge.remaining > 0);
+const countries = passportCountries.filter(hasVisited);
+const cities = countries.flatMap(country => country.cities.filter(city => city.visited));
+const achievements = cities.flatMap(city => city.stamps.filter(isEarned).map(stamp => ({ city, stamp })));
+const nextStamp = cities.find(city => city.id === 'lisboa')?.stamps
+  .filter(stamp => !isEarned(stamp))
+  .sort((a, b) => b.progress / b.target - a.progress / a.target)[0];
+const slides = ['Sua aventura atual', 'Minha jornada', ...(nextStamp ? ['Próxima conquista'] : [])];
+const stats = [
+  { key: 'countries', label: countries.length === 1 ? 'País' : 'Países', count: countries.length, icon: 'globe', color: colors.violet },
+  { key: 'cities', label: cities.length === 1 ? 'Cidade' : 'Cidades', count: cities.length, icon: 'pin', color: colors.greenInk },
+  { key: 'achievements', label: achievements.length === 1 ? 'Conquista' : 'Conquistas', count: achievements.length, icon: 'medal', color: colors.goldInk },
+] as const;
+
+type Panel = 'cities' | 'achievements' | 'spots' | 'style' | 'city' | 'checkin';
+const titles: Record<Panel, string> = { cities: 'Cidades visitadas', achievements: 'Minhas conquistas', spots: 'Pequenas grandes descobertas', style: 'Com a sua cara', city: 'O mundo te espera', checkin: 'Check-in' };
 const outfits = [ { id: 'uva', name: 'Uva', color: colors.violet }, { id: 'forest', name: 'Floresta', color: '#397326' }, { id: 'terra', name: 'Terracota', color: '#C16840' } ];
 
-export default function HomeScreen() {
+export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }) {
+  const carousel = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [page, setPage] = useState(0);
+  const isV2 = version === 'v2';
   const router = useRouter();
   const { logout } = useContext(Auth);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -29,17 +51,21 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const [viewport, setViewport] = useState({ width, height: height - insets.top - insets.bottom });
   const availableHeight = viewport.height;
-  const compact = viewport.width < 340 || fontScale > 1.2 || availableHeight < 620;
-  const panelHeight = Math.max(218, (availableHeight - 16) * 0.3);
+  const compact = viewport.width < 340 || fontScale > (isV2 ? 1.05 : 1.2) || availableHeight < (isV2 ? 675 : 620);
+  const panelHeight = isV2 ? Math.max(280, (availableHeight - 16) * 0.32) : Math.max(218, (availableHeight - 16) * 0.3);
   const topHeight = Math.max(0, availableHeight - 16 - panelHeight);
   const [stageHeight, setStageHeight] = useState(320);
   const avatarSize = Math.max(150, Math.min((stageHeight - 80) / 1.18, (Math.min(viewport.width, 480) - 48) * 0.72));
   const stageWidth = Math.min(viewport.width, 480) - space.xl * 2;
+  function goToSlide(index: number) {
+    setPage(index);
+    carousel.current?.scrollTo({ x: index * stageWidth, animated: true });
+  }
   // The SVG rail and every icon share these coordinates (in layout points).
   const orbitOutset = 24;
   const rail = { cx: stageWidth / 2, cy: (stageHeight - 90) / 2 + 24, rx: (stageWidth - 76) / 2 + orbitOutset, ry: Math.max(0, (stageHeight - 90) / 2 + 16) };
   const orbitActions = [
-    { label: 'Roteiro', icon: 'route', tone: 'green', angle: -145, onPress: () => router.push('/roteiro') },
+    { label: isV2 ? 'Explorar' : 'Roteiro', icon: 'route', tone: 'green', angle: -145, onPress: () => router.push(isV2 ? '/explorar' : '/roteiro') },
     { label: 'Passaporte', icon: 'passport', tone: 'gold', angle: 150, onPress: () => router.push('/passaporte') },
     { label: 'Spots', icon: 'pin', tone: 'peach', angle: -40, onPress: () => setPanel('spots') },
     { label: 'Meu estilo', icon: 'shirt', tone: 'violet', angle: 0, onPress: () => setPanel('style') },
@@ -47,6 +73,38 @@ export default function HomeScreen() {
     { label: 'Check-in', icon: 'pin-check', tone: 'red', angle: 90, onPress: () => setPanel('checkin') },
   ] as const;
   const close = () => setPanel(null);
+
+  const adventure = isV2 ? (
+    <Surface style={[styles.slide, styles.adventureSlide, { width: stageWidth }]}>
+      <View style={styles.cardHeading}>
+        <View style={{ flex: 1 }}>
+          <Label variant="heading">Lisboa 🇵🇹</Label>
+          <Label variant="small" style={styles.muted}>{visited} de {spots.length} lugares visitados</Label>
+        </View>
+        {stageWidth >= 280 && fontScale <= 1.1 && <Lisbon width={86} height={52} />}
+      </View>
+      <View>
+        <BadgeProgress inline visited={visited} total={spots.length} />
+        <Label variant="small" style={{ fontFamily: fonts.bold, color: colors.greenInk }}>
+          {next ? `${next.remaining === 1 ? 'Falta 1 lugar' : `Faltam ${next.remaining} lugares`} para a ${next.name.toLowerCase()}!` : 'Você conquistou o ouro em Lisboa!'}
+        </Label>
+      </View>
+      <Button onPress={() => router.push('/roteiro-v2')}>Explorar Lisboa</Button>
+    </Surface>
+  ) : (
+      <Surface style={[styles.adventure, !compact && styles.filledAdventure]}>
+        <View style={styles.cardHeading}>
+          <View style={styles.cityStamp}><Icon name="route" color={colors.violet} size={28} /></View>
+          <View style={{ flex: 1 }}><Label variant="heading">Olá, Lisboa!</Label><Label variant="small" style={{ color: colors.muted }}>Próxima parada: Santa Luzia</Label></View>
+        </View>
+        <View style={styles.progressGroup}>
+        <View style={styles.progressLabel}><Label variant="small" style={{ fontFamily: fonts.bold }}>{visited} de {spots.length} spots</Label><Label variant="small" style={{ color: colors.greenInk }}>Só mais {spots.length - visited} para o ouro</Label></View>
+        <Progress value={visited} total={spots.length} />
+        </View>
+
+        <Button onPress={() => router.push('/roteiro')}>Continuar aventura</Button>
+      </Surface>
+  );
 
   return <SafeAreaView style={styles.screen}>
     <View style={styles.viewport} onLayout={({ nativeEvent: { layout } }) => setViewport({ width: layout.width, height: layout.height })}>
@@ -64,8 +122,19 @@ export default function HomeScreen() {
             <Icon name="pin" size={15} color={colors.violet} /><Label variant="small" style={styles.cityText}>LISBOA, PORTUGAL</Label><Icon name="chevron" size={13} color={colors.violet} />
           </View>
         </Tactile>
-        <Label variant="title" accessibilityRole="header" style={styles.title}>Bora ganhar o mundo?</Label>
-        <Label style={styles.subtitle}>Uma descoberta de cada vez.</Label>
+        <Label variant="title" accessibilityRole="header" style={styles.title}>
+          {isV2 ? player.name : 'Bora ganhar o mundo?'}
+        </Label>
+        {isV2 ? (
+          <View style={styles.experience}>
+            <Label variant="small" style={styles.level}>Nível {player.level}</Label>
+            <View style={styles.xpTrack} accessibilityRole="progressbar" accessibilityLabel="Experiência no nível"
+              accessibilityValue={{ min: 0, now: player.xp, max: player.targetXp }}>
+              <View style={[styles.xpFill, { width: `${100 * player.xp / player.targetXp}%` }]} />
+            </View>
+            <Label variant="small" style={styles.xpText}>{player.xp}/{player.targetXp} XP</Label>
+          </View>
+        ) : <Label style={styles.subtitle}>Uma descoberta de cada vez.</Label>}
       </View>
 
       <View onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)} style={[styles.playground, compact && styles.compactPlayground]}>
@@ -96,19 +165,73 @@ export default function HomeScreen() {
       </View>
 
       <View style={compact ? undefined : { height: panelHeight }}>
-      <View style={styles.adventureHeading}><Label variant="eyebrow" style={{ color: colors.muted }}>SUA AVENTURA ATUAL</Label><Label variant="small" style={styles.demo}>Prévia</Label></View>
-      <Surface style={[styles.adventure, !compact && styles.filledAdventure]}>
-        <View style={styles.cardHeading}>
-          <View style={styles.cityStamp}><Icon name="route" color={colors.violet} size={28} /></View>
-          <View style={{ flex: 1 }}><Label variant="heading">Olá, Lisboa!</Label><Label variant="small" style={{ color: colors.muted }}>Próxima parada: Santa Luzia</Label></View>
+      {isV2 ? <>
+        <View style={styles.carouselDivider} />
+        <View style={styles.carouselHeader}>
+          <Pressable style={{ flex: 1, paddingVertical: space.sm }} onLongPress={() => router.push('/home-v1')}
+            accessibilityHint="Segure para abrir a Home original.">
+            <Label variant="eyebrow" style={styles.muted}>{slides[page].toUpperCase()}</Label>
+          </Pressable>
+          <View style={styles.pagination}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Card anterior" style={styles.arrowTarget}
+              onPress={() => goToSlide((page + slides.length - 1) % slides.length)}>
+              <View style={[styles.arrow, { transform: [{ rotate: '180deg' }] }]}>
+                <Icon name="chevron" size={16} color={colors.violetDark} />
+              </View>
+            </Pressable>
+            <Label variant="small" style={styles.counter} accessibilityLiveRegion="polite">{page + 1}/{slides.length}</Label>
+            <Pressable accessibilityRole="button" accessibilityLabel="Próximo card" style={styles.arrowTarget}
+              onPress={() => goToSlide((page + 1) % slides.length)}>
+              <View style={styles.arrow}><Icon name="chevron" size={16} color={colors.violetDark} /></View>
+            </Pressable>
+          </View>
         </View>
-        <View style={styles.progressGroup}>
-        <View style={styles.progressLabel}><Label variant="small" style={{ fontFamily: fonts.bold }}>{visited} de {spots.length} spots</Label><Label variant="small" style={{ color: colors.greenInk }}>Só mais {spots.length - visited} para o ouro</Label></View>
-        <Progress value={visited} total={spots.length} />
-        </View>
-
-        <Button onPress={() => router.push('/roteiro')}>Continuar aventura</Button>
-      </Surface>
+      </> : <View style={styles.adventureHeading}>
+        <Label variant="eyebrow" style={styles.muted}>{slides[0].toUpperCase()}</Label>
+        <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel="Voltar à Home V2"
+          onPress={() => router.canGoBack() ? router.back() : router.replace('/')}>
+          <Label variant="small" style={[styles.demo, styles.previewLink]}>V1 · Voltar</Label>
+        </Pressable>
+      </View>}
+      {!isV2 ? adventure : <>
+        <ScrollView horizontal pagingEnabled directionalLockEnabled showsHorizontalScrollIndicator={false}
+          ref={carousel} style={compact ? undefined : { flex: 1 }}
+          onContentSizeChange={() => carousel.current?.scrollTo({ x: page * stageWidth, animated: false })}
+          onMomentumScrollEnd={({ nativeEvent }) => {
+            const index = Math.round(nativeEvent.contentOffset.x / nativeEvent.layoutMeasurement.width);
+            setPage(Math.max(0, Math.min(slides.length - 1, index)));
+          }}>
+          {adventure}
+          <Surface style={[styles.slide, { width: stageWidth }]}>
+            <View style={styles.stats}>
+              {stats.map(stat => (
+                <Pressable key={stat.key} accessibilityRole="button"
+                  accessibilityLabel={`${stat.count} ${stat.label}`}
+                  onPress={() => stat.key === 'countries' ? router.push('/passaporte') : setPanel(stat.key)}
+                  style={styles.stat}>
+                  <Icon name={stat.icon} size={25} color={stat.color} />
+                  <Label variant="heading">{stat.count}</Label>
+                  <Label variant="small" style={styles.statLabel}>{stat.label}</Label>
+                </Pressable>
+              ))}
+            </View>
+            <Button onPress={() => router.push('/passaporte')}>Abrir passaporte</Button>
+          </Surface>
+          {nextStamp && <Surface style={[styles.slide, { width: stageWidth }]}>
+            <View style={styles.cardHeading}>
+              <View style={[styles.cityStamp, { backgroundColor: colors.gold }]}>
+                <Icon name="medal" size={28} color={colors.goldInk} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Label variant="heading">{nextStamp.name}</Label>
+                <Label variant="small" style={styles.muted}>Lisboa · {nextStamp.progress} de {nextStamp.target}</Label>
+              </View>
+            </View>
+            <Label>{nextStamp.rule}</Label>
+            <Button onPress={() => router.push('/roteiro-v2')}>Explorar Lisboa</Button>
+          </Surface>}
+        </ScrollView>
+      </>}
       </View>
     </ScrollView>
     </View>
@@ -120,6 +243,21 @@ export default function HomeScreen() {
           <View style={styles.sheetHeader}><Label variant="eyebrow" style={{ color: colors.violet }}>TRAVEL RATS · PRÉVIA</Label><Tactile onPress={close} accessibilityLabel="Fechar" style={styles.close}><Icon name="close" size={20} /></Tactile></View>
           <ScrollView contentContainerStyle={styles.sheetContent}>
             <Label variant="heading" accessibilityRole="header">{panel ? titles[panel] : ''}</Label>
+            {panel === 'cities' && countries.map(country => (
+              <Surface key={country.id} style={{ gap: space.sm }}>
+                <Label style={{ fontFamily: fonts.bold }}>{country.flag} {country.name}</Label>
+                {country.cities.filter(city => city.visited).map(city => <Label key={city.id}>{city.name}</Label>)}
+              </Surface>
+            ))}
+            {panel === 'achievements' && achievements.map(({ city, stamp }) => (
+              <View key={city.id + stamp.kind} style={styles.spotRow}>
+                <Icon name="medal" color={stamp.color} size={28} />
+                <View style={{ flex: 1 }}>
+                  <Label style={{ fontFamily: fonts.bold }}>{stamp.name}</Label>
+                  <Label variant="small" style={styles.muted}>{city.name} · {stamp.rule}</Label>
+                </View>
+              </View>
+            ))}
             {panel === 'spots' && <>
               <Label style={styles.muted}>Um gostinho dos lugares que fazem parte desta aventura.</Label>
               {spots.map((spot, index) => <View key={spot.name} style={styles.spotRow}>
@@ -153,6 +291,11 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: space.sm }, brandMark: { backgroundColor: colors.lavender, borderRadius: 11, padding: 8 },
   wordmark: { fontFamily: fonts.display, fontSize: 26, lineHeight: 40, letterSpacing: -0.8, includeFontPadding: false, textAlignVertical: 'center' },
   points: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: colors.gold }, pointsText: { fontFamily: fonts.bold, color: colors.goldInk, fontSize: 14 },
+  experience: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs, paddingBottom: space.sm, maxWidth: '100%' },
+  level: { fontFamily: fonts.bold, color: colors.violetDark },
+  xpTrack: { width: 92, flexShrink: 1, height: 9, borderRadius: radius.pill, backgroundColor: colors.lavender },
+  xpFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.violet },
+  xpText: { color: colors.muted, fontFamily: fonts.bold },
   intro: { alignItems: 'center', paddingTop: space.md },
   cityChip: { borderWidth: 0, borderBottomWidth: 0, minHeight: 28, paddingHorizontal: 10 },
   cityChipRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -165,7 +308,19 @@ const styles = StyleSheet.create({
   bubble: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.line, borderRadius: 13, paddingHorizontal: 13, paddingVertical: 7, marginBottom: -4, transform: [{ rotate: '-4deg' }] },
   bubbleTip: { position: 'absolute', height: 10, width: 10, backgroundColor: colors.surface, borderRightWidth: 2, borderBottomWidth: 2, borderColor: colors.line, bottom: -6, left: 30, transform: [{ rotate: '45deg' }] },
   compactOrbit: { position: 'relative', top: 0, transform: [], width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.lg },
+  adventureSlide: { gap: space.xs },
+  slide: { justifyContent: 'space-between', paddingVertical: space.lg, paddingHorizontal: 20, gap: space.sm },
+  stats: { flexDirection: 'row', alignItems: 'center', flexGrow: 1 },
+  stat: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: space.xs },
+  statLabel: { fontFamily: fonts.bold, textAlign: 'center', color: colors.muted },
+  carouselDivider: { height: 1, backgroundColor: colors.line, marginTop: space.sm, marginBottom: space.xs },
+  carouselHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: space.xs },
+  pagination: { flexDirection: 'row', alignItems: 'center' },
+  arrowTarget: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  arrow: { backgroundColor: colors.lavender, alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: radius.pill },
+  counter: { minWidth: 30, textAlign: 'center', color: colors.violetDark, fontFamily: fonts.bold },
   adventureHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 0, marginBottom: space.xs },
+  previewLink: { color: colors.violetDark, backgroundColor: colors.lavender },
   demo: { fontSize: 10, color: colors.muted, backgroundColor: colors.line, borderRadius: 5, paddingHorizontal: 6 },
   adventure: { padding: space.lg, gap: space.md }, cardHeading: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: 0 },
   cityStamp: { width: 44, height: 44, backgroundColor: colors.lavender, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.violetEdge },

@@ -1,8 +1,10 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { colors } from './tokens';
-export type IconName = 'store' | 'lock' | 'route' | 'pin' | 'passport' | 'shirt' | 'star' | 'arrow' | 'close' | 'check' | 'chevron' | 'pin-check';
+export type IconName = 'globe' | 'medal' | 'store' | 'lock' | 'route' | 'pin' | 'passport' | 'shirt' | 'star' | 'arrow' | 'close' | 'check' | 'chevron' | 'pin-check';
 export function Icon({ name, size = 24, color = colors.ink }: { name: IconName; size?: number; color?: string }) {
   return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden={true}>
+    {name === 'globe' && <><Circle cx={12} cy={12} r={10} /><Path d="M2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z" /></>}
+    {name === 'medal' && <><Path d="M9 10 4 2h5l4 7m-1-2 3-5h5l-5 8" /><Circle cx={12} cy={15.5} r={6.5} /><Circle cx={12} cy={15.5} r={2} fill={color} /></>}
     {name === 'store' && <><Path d="M3 10v11h18V10M2 10l2-7h16l2 7M2 10q3 5 6 0 4 5 8 0 3 5 6 0M8 10l1-7m7 7-1-7" /><Path d="M9 21v-6h6v6" /></>}
     {name === 'lock' && <><Rect x={5} y={10} width={14} height={11} rx={3} /><Path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2" /></>}
     {name === 'route' && <><Path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z" /><Path d="M9 3v15M15 6v15" /></>}

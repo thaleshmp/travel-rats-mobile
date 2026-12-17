@@ -9,4 +9,5 @@ export type DemoSpot = {
   detail: string;
   coordinates: Coordinates;
   done: boolean;
+  checkedInAt?: string;
 };
