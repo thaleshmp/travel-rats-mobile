@@ -1,1 +1,1 @@
-export { default } from '../../src/features/passport/PassportScreen';
+export { default } from '../../src/features/passport/PassportAlbum';
