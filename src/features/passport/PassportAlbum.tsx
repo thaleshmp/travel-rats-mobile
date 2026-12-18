@@ -1,3 +1,4 @@
+import { ContinentBadges } from './ContinentBadges';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { TurningLeaf } from './TurningLeaf';
@@ -62,7 +63,11 @@ function BookSensor({ change }: { change: (value: number) => void }) {
 
 export default function PassportAlbum() {
   const router = useRouter();
-  const { countries } = useWardrobe();
+  const { countries: catalog } = useWardrobe();
+  const countries = catalog.map(country => ({
+    ...country, cities: country.cities.filter(city => city.places.length > 0),
+  })).filter(country => country.cities.length > 0);
+  const list = () => router.push('/passaporte/lista');
   const { width, height } = useWindowDimensions();
   const focused = useIsFocused();
   const [orientation, setOrientation] = useState(0);
@@ -87,7 +92,7 @@ export default function PassportAlbum() {
     return () => transition.stop();
   }, [rotation, reduced, tilt]);
   const country = countries[page];
-  const stamps = country.cities.flatMap(city => city.stamps);
+  const stamps = country?.cities.flatMap(city => city.stamps) ?? [];
   const size = Math.max(40, Math.min(98, (frame.width - 92) / 8, (frame.height - 98) / 2));
   const insets = useSafeAreaInsets();
   const exit = () => router.canGoBack() ? router.back() : router.replace('/');
@@ -135,11 +140,13 @@ export default function PassportAlbum() {
   function leaf(index: number, side: number) {
     const entry = countries[index];
     const city = entry.cities[side];
-    return <ScrollView key={city.id} scrollEnabled={!direction} style={[s.paper, side === 1 && s.right]}
+    if (!city) return <View key={entry.id + '-blank'} style={[s.paper, s.right]} />;
+    return <View key={city.id + side} style={[s.paper, side === 1 && s.right]}>
+            <ScrollView scrollEnabled={!direction}
               contentContainerStyle={s.leaf} showsVerticalScrollIndicator={false}>
               <View style={s.title}>
                 <Label variant="heading" style={s.ink}>{city.name}</Label>
-                <Label variant="small" style={s.ink}>{city.places.length} lugares</Label>
+                <Label variant="small" style={s.ink}>{city.places.length === 1 ? '1 lugar' : city.places.length + ' lugares'}</Label>
               </View>
               <View style={s.grid}>
                 {city.stamps.map(stamp => <Pressable key={stamp.kind} accessibilityRole="button"
@@ -148,8 +155,9 @@ export default function PassportAlbum() {
                   <BadgeMedallion stamp={stamp} size={size} />
                 </Pressable>)}
               </View>
-              <Label variant="eyebrow" style={s.folio}>{entry.name.toUpperCase()}  ·  {String(index * 2 + side + 1).padStart(2, '0')}</Label>
-            </ScrollView>;
+            </ScrollView>
+            <Label variant="small" style={s.folio}>Página {index * 2 + side + 1}/{countries.length * 2}</Label>
+          </View>;
   }
   return <SafeAreaView style={{ flex: 1, backgroundColor: '#302343', alignItems: 'center', justifyContent: 'center' }}>
     {focused && Platform.OS !== 'web' && <BookSensor change={setOrientation} />}
@@ -160,23 +168,37 @@ export default function PassportAlbum() {
         { rotate: tilt.interpolate({ inputRange: [-1, 1], outputRange: ['-90deg', '90deg'] }) },
         { scale: tilt.interpolate({ inputRange: [-1, -.5, 0, .5, 1], outputRange: [1, .84, 1, .84, 1] }) },
       ],
-      opacity: tilt.interpolate({ inputRange: [-1, -.5, 0, .5, 1], outputRange: [1, .65, 1, .65, 1] }),
     }]}>
-    {!horizontal ? <ScrollView contentContainerStyle={s.prompt}>
-      {focused && <RotateHint />}
-      <Label variant="heading" style={s.light}>Vire o celular de lado</Label>
-      <Label style={s.light}>Seu passaporte abre na horizontal.</Label>
-      <Pressable accessibilityRole="button" onPress={() => setOrientation(1)} style={s.primary}>
-        <Label style={s.bold}>Abrir na horizontal</Label>
-      </Pressable>
-      <Pressable onPress={exit} style={s.control}><Label style={s.light}>Voltar</Label></Pressable>
-    </ScrollView> : <>
+    {!country || !horizontal ? <>
+      <View style={[s.bar, { width: '100%', maxWidth: 450, alignSelf: 'center', marginTop: 6 }]}>
+        <Pressable accessibilityLabel="Voltar" onPress={exit} style={s.control}>
+          <View style={s.reverse}><Icon name="arrow" color={colors.gold} size={22} /></View>
+        </Pressable>
+        <Label variant="heading" style={s.light}>Meu passaporte</Label>
+        <Pressable accessibilityLabel="Ver em lista" onPress={list} style={s.control}><Label style={s.gold}>Lista</Label></Pressable>
+      </View>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={s.prompt}>
+      <ContinentBadges countries={catalog} />
+      {country ? <>
+        <View style={{ flexDirection: 'row', alignItems: 'center', maxWidth: 340 }}>
+          {focused && <View style={{ width: 84, height: 84, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ transform: [{ scale: .58 }] }}><RotateHint /></View>
+          </View>}
+          <Label style={[s.light, { flexShrink: 1 }]}>Vire o celular de lado para folhear suas viagens.</Label>
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => setOrientation(1)} style={s.primary}>
+          <Label style={s.bold}>Abrir na horizontal</Label>
+        </Pressable>
+      </> : <Label style={s.light}>Faça um check-in para abrir a primeira página do passaporte.</Label>}
+      </ScrollView>
+    </> : <>
       <View style={s.bar}>
         <Pressable accessibilityLabel="Voltar" onPress={exit} style={s.control}>
           <View style={s.reverse}><Icon name="arrow" color={colors.gold} size={22} /></View>
         </Pressable>
         <Label variant="heading" style={s.light}>{country.flag}  {country.name}</Label>
         <Label variant="small" style={s.gold}>{stamps.filter(isEarned).length}/{stamps.length} carimbos</Label>
+        <Pressable onPress={list} style={s.control}><Label style={s.gold}>Lista</Label></Pressable>
       </View>
       <View style={s.binding} onLayout={e => setFrame(e.nativeEvent.layout)} {...swipe.panHandlers}>
         {frame.width > 0 && <>
@@ -189,15 +211,15 @@ export default function PassportAlbum() {
             back={leaf(page + direction, direction > 0 ? 0 : 1)} />}
         </>}
       </View>
-      <View style={s.bar}>
+      {countries.length > 1 && <View style={s.bar}>
         <Pressable accessibilityLabel="País anterior" disabled={!page} style={[s.control, s.reverse, !page && s.dim]} onPress={() => turn(-1)}>
           <Icon name="chevron" color={colors.gold} size={23} />
         </Pressable>
-        <Label variant="small" style={s.light}>Deslize para virar a página  ·  {page + 1}/{countries.length}</Label>
+        <Label variant="small" style={s.light}>Deslize para virar a página</Label>
         <Pressable accessibilityLabel="Próximo país" disabled={page === countries.length - 1} style={[s.control, page === countries.length - 1 && s.dim]} onPress={() => turn(1)}>
           <Icon name="chevron" color={colors.gold} size={23} />
         </Pressable>
-      </View>
+      </View>}
       {detail && <View accessibilityViewIsModal style={s.overlay}>
         <Pressable accessibilityLabel="Fechar" style={StyleSheet.absoluteFill} onPress={() => setDetail(null)} />
         <ScrollView style={s.detail} contentContainerStyle={s.content}>
@@ -215,7 +237,7 @@ export default function PassportAlbum() {
 
 const s = StyleSheet.create({
   screen: { flexShrink: 0, backgroundColor: '#302343', paddingHorizontal: 10 },
-  prompt: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 20, gap: 10 },
+  prompt: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 10, gap: 10 },
   hint: { width: 136, height: 136, alignItems: 'center', justifyContent: 'center' },
   phone: { width: 46, height: 80, borderRadius: 11, borderWidth: 3, borderColor: colors.canvas,
     backgroundColor: '#59427C', alignItems: 'center', justifyContent: 'center' },
@@ -237,7 +259,7 @@ const s = StyleSheet.create({
   ink: { color: '#584336', textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   slot: { width: '25%', justifyContent: 'center', alignItems: 'center' },
-  folio: { color: '#886E49', textAlign: 'center', fontSize: 10 },
+  folio: { color: '#584336', textAlign: 'center', fontFamily: fonts.bold, paddingBottom: 5 },
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: '#1C122CBF', justifyContent: 'center', alignItems: 'center' },
   detail: { flexGrow: 0, width: '75%', maxWidth: 420, maxHeight: '90%', borderRadius: 22, backgroundColor: '#FFFAEC' },
   content: { alignItems: 'center', padding: 16, gap: 5 },

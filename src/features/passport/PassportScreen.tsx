@@ -1,57 +1,129 @@
 import { useWardrobe } from '../shop/WardrobeProvider';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, SectionList, StyleSheet, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Label, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts } from '../../design-system/tokens';
-import { hasVisited, isEarned } from './demo';
+
+
+const filters = ['Todos', 'Visitados', 'Por visitar'] as const;
+const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'pt');
 
 export default function PassportScreen() {
   const router = useRouter();
-  const [tab, setTab] = useState<'visited' | 'explore'>('visited');
-  const { countries: passportCountries } = useWardrobe();
-  const visited = passportCountries.filter(hasVisited);
-  const cities = visited.flatMap(country => country.cities.filter(city => city.visited));
-  const earned = cities.flatMap(city => city.stamps).filter(isEarned).length;
-  const countries = passportCountries.filter(country => tab === 'visited' ? hasVisited(country) : !hasVisited(country));
+  const { countries, destinations } = useWardrobe();
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<typeof filters[number]>('Todos');
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const term = normalize(query);
+  const catalog = useMemo(() => {
+    const cities = new Map(destinations.map(city => [city.id, city]));
+    return countries.map(country => ({
+      ...country,
+      cities: country.cities.map(city => cities.get(city.id)!).sort(byName),
+      visited: country.cities.filter(city => city.visited).length,
+    })).sort(byName);
+  }, [countries, destinations]);
+
+  const groups = useMemo(() => {
+    const matches = catalog.flatMap(country => {
+      if (filter === 'Visitados' && !country.visited || filter === 'Por visitar' && country.visited) return [];
+      const all = !term || normalize(country.continent + ' ' + country.name).includes(term);
+      const cities = country.cities.flatMap(city => {
+        const match = all || normalize(city.name).includes(term);
+        const places = match ? city.spots : city.spots.filter(spot => normalize(spot.name).includes(term));
+        return places.length ? [{ ...city, placesToShow: places, showSpots: !match }] : [];
+      });
+      return cities.length ? [{ ...country, results: cities, showCities: !all }] : [];
+    });
+    const continents = new Map<string, typeof matches>();
+    for (const country of matches) {
+      if (!continents.has(country.continent)) continents.set(country.continent, []);
+      continents.get(country.continent)!.push(country);
+    }
+    return Array.from(continents, ([name, rows]) => ({ name, rows })).sort(byName);
+  }, [catalog, filter, term]);
+
+  function toggle(key: string, open: boolean) {
+    setExpanded(old => ({ ...old, [key]: !open }));
+  }
+  function chevron(open: boolean) {
+    return <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="chevron" size={17} color={colors.violetDark} /></View>;
+  }
   return <SafeAreaView style={styles.screen}>
     <View style={styles.header}>
-      <Tactile accessibilityLabel="Voltar para a home" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={styles.back}><View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="arrow" size={20} /></View></Tactile>
-      <Label style={styles.headerTitle}>Meu passaporte</Label><Label variant="small" style={styles.preview}>Prévia</Label>
-    </View>
-    <ScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
-      <View style={styles.cover}>
-        <View style={styles.coverBorder}>
-          <Label variant="eyebrow" style={styles.gold}>TRAVEL RATS · EXPLORER CLUB</Label>
-          <View style={styles.emblem}><Icon name="passport" size={48} color={colors.goldEdge} /></View>
-          <Label variant="title" style={styles.gold}>O mundo fica em você.</Label>
-          <Label style={styles.coverCopy}>Cada lugar, uma história. Cada stamp, uma lembrança.</Label>
-          <View style={styles.stats}>{[[visited.length, 'país'], [cities.length, 'cidades'], [earned, 'stamps']].map(([value, label]) => <View key={label} style={styles.stat}><Label variant="heading" style={styles.gold}>{value}</Label><Label variant="small" style={styles.coverCopy}>{label}</Label></View>)}</View>
-        </View>
-      </View>
-      <Tactile accessibilityLabel="Abrir protótipo da coleção de badges" onPress={() => router.push('/passaporte/colecao')} style={styles.prototypeLink}>
-        <Icon name="passport" size={20} color={colors.violetDark} />
-        <Label style={{ flex: 1, fontFamily: fonts.bold, color: colors.violetDark }}>Protótipo: coleção de badges</Label>
-        <Icon name="chevron" size={16} color={colors.violetDark} />
+      <Tactile accessibilityLabel="Voltar ao passaporte" onPress={() => router.canGoBack() ? router.back() : router.replace('/passaporte')} style={styles.back}>
+        <View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="arrow" size={20} /></View>
       </Tactile>
-      <View style={styles.tabs}>
-        {(['visited', 'explore'] as const).map(value => <Tactile key={value} accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)} style={[styles.tab, tab === value && styles.activeTab]}><Label style={{ fontFamily: fonts.bold, color: tab === value ? colors.violetDark : colors.muted }}>{value === 'visited' ? 'Já visitei' : 'Quero conhecer'}</Label></Tactile>)}
+      <Label variant="heading" style={{ flex: 1 }}>Cidades e lugares</Label>
+    </View>
+    <View style={styles.tools}>
+      <View style={styles.search}>
+        <TextInput value={query} onChangeText={value => { setQuery(value); setExpanded({}); }}
+          placeholder="Continente, país, cidade ou lugar" placeholderTextColor={colors.muted}
+          accessibilityLabel="Buscar destinos e lugares" autoCorrect={false} returnKeyType="search"
+          style={{ flex: 1, color: colors.ink, fontFamily: fonts.body, fontSize: 15 }} />
+        {!!query && <Pressable hitSlop={10} accessibilityLabel="Limpar busca" onPress={() => { setQuery(''); setExpanded({}); }}><Icon name="close" size={18} /></Pressable>}
       </View>
-      <Label variant="heading">{tab === 'visited' ? 'Suas páginas pelo mundo' : 'Onde começa a próxima história?'}</Label>
-      <Label style={styles.copy}>{tab === 'visited' ? 'Abra um país para folhear suas cidades e conquistas.' : 'Conheça os stamps que você pode colecionar. Nenhuma visita é necessária para espiar.'}</Label>
-      {countries.map(country => {
-        const cityCount = country.cities.filter(city => city.visited).length;
-        const stamps = country.cities.flatMap(city => city.stamps).filter(isEarned).length;
-        return <Tactile key={country.id} accessibilityLabel={`Abrir passaporte de ${country.name}`} onPress={() => router.push({ pathname: '/passaporte/[country]', params: { country: country.id } })} style={styles.country}>
-          <View style={styles.flag}><Label style={{ fontSize: 32, lineHeight: 42 }}>{country.flag}</Label></View>
-          <View style={{ flex: 1, gap: 3 }}><Label variant="heading">{country.name}</Label><Label variant="small" style={styles.copy}>{country.subtitle}</Label><Label variant="small" style={{ color: cityCount ? colors.greenInk : colors.violet }}>{cityCount ? `${cityCount} cidades visitadas · ${stamps} stamps` : `${country.cities.length} cidades para descobrir`}</Label></View>
-          <Icon name="chevron" size={18} color={colors.violet} />
-        </Tactile>;
+      <View style={styles.filters}>
+        {filters.map(label => <Pressable accessibilityRole="button" key={label} accessibilityState={{ selected: filter === label }}
+          onPress={() => { setFilter(label); setExpanded({}); }} style={[styles.chip, filter === label && styles.active]}>
+          <Label variant="small" style={{ fontFamily: fonts.bold, color: filter === label ? colors.surface : colors.violetDark }}>{label}</Label>
+        </Pressable>)}
+      </View>
+    </View>
+    <SectionList style={styles.list} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled"
+      stickySectionHeadersEnabled={false} keyExtractor={country => country.id}
+      sections={groups.map(group => {
+        const open = expanded[group.name] ?? (groups.length === 1 || !!term);
+        return { key: group.name, title: group.name, count: group.rows.length, open, data: open ? group.rows : [] };
       })}
-      <Label variant="small" style={styles.footer}>Coleção de exemplo · suas viagens e conquistas aparecerão aqui.</Label>
-    </ScrollView>
+      ListEmptyComponent={<Label style={{ textAlign: 'center', marginTop: 24 }}>Nenhum país encontrado. Tente outra busca ou filtro.</Label>}
+      renderSectionHeader={({ section }) => (
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: section.open }}
+          style={styles.continent} onPress={() => toggle(section.title, section.open)}>
+          <Icon name="globe" size={22} color={colors.violetDark} />
+          <Label variant="heading" style={{ flex: 1 }}>{section.title}</Label>
+          <Label variant="small">{section.count} {section.count === 1 ? 'país' : 'países'}</Label>
+          {chevron(section.open)}
+        </Pressable>
+      )}
+      renderItem={({ item: country }) => {
+        const show = expanded[country.id] ?? country.showCities;
+        return <View style={{ marginBottom: 10 }}>
+          <Tactile accessibilityState={{ expanded: show }} onPress={() => toggle(country.id, show)} style={styles.country}>
+            <Label style={{ fontSize: 24, lineHeight: 32 }}>{country.flag}</Label>
+            <Label style={{ flex: 1, fontFamily: fonts.bold }}>{country.name}</Label>
+            <Label variant="small" style={{ color: country.visited ? colors.greenInk : colors.muted }}>
+              {country.visited}/{country.cities.length} cidades
+            </Label>
+            {chevron(show)}
+          </Tactile>
+          {show && country.results.map(city => {
+            const open = expanded[city.id] ?? city.showSpots;
+            return <View key={city.id} style={{ marginLeft: 12 }}>
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => toggle(city.id, open)} style={styles.city}>
+                <Label style={{ flex: 1, fontFamily: fonts.bold }}>{city.name}</Label>
+                <Label variant="small">{city.visitedCount}/{city.spots.length} lugares</Label>
+                {chevron(open)}
+              </Pressable>
+              {open && <View style={styles.places}>
+              {city.placesToShow.map(spot => <View key={spot.name} style={styles.place}>
+                <Icon name={spot.done ? 'pin-check' : 'pin'} color={spot.done ? colors.greenInk : colors.muted} size={19} />
+                <Label accessibilityLabel={spot.name + (spot.done ? ', visitado' : ', não visitado')} style={{ flex: 1, color: spot.done ? colors.greenInk : colors.ink }}>{spot.name}</Label>
+              </View>)}
+              <Tactile style={styles.explore} onPress={() => router.push({ pathname: '/roteiro-v2', params: { city: city.id } })}>
+                <Label style={{ fontFamily: fonts.bold, color: colors.violetDark }}>Explorar {city.name}</Label>
+              </Tactile>
+            </View>}
+          </View>;
+        })}
+      </View>;
+      }}
+    />
   </SafeAreaView>;
 }
 
@@ -64,20 +136,17 @@ export const passportStyles = StyleSheet.create({
 });
 const styles = StyleSheet.create({
   ...passportStyles,
-  page: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: 24, paddingTop: 8, gap: 14 },
-  cover: { backgroundColor: '#43335F', padding: 12, borderRadius: 24, borderLeftWidth: 7, borderLeftColor: '#302342', borderBottomWidth: 6, borderBottomColor: '#302342' },
-  coverBorder: { borderWidth: 1, borderColor: '#9F8764', borderRadius: 14, alignItems: 'center', padding: 18, gap: 12 },
-  gold: { color: '#F4DBA4', textAlign: 'center' },
-  emblem: { width: 82, height: 82, borderRadius: 41, borderWidth: 1, borderColor: '#9F8764', alignItems: 'center', justifyContent: 'center' },
-  coverCopy: { color: '#E1D5E9', textAlign: 'center', fontSize: 13, lineHeight: 19 },
-  stats: { flexDirection: 'row', width: '100%', borderTopWidth: 1, borderColor: '#796482', paddingTop: 12 },
-  stat: { flex: 1, alignItems: 'center' },
-  tabs: { flexDirection: 'row', backgroundColor: colors.line, borderRadius: 16, padding: 4, marginTop: 10 },
-  tab: { flex: 1, borderWidth: 0, borderBottomWidth: 0, borderRadius: 12, padding: 8 },
-  activeTab: { backgroundColor: colors.surface },
-  copy: { color: colors.muted },
+  tools: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 20, gap: 10, paddingBottom: 8 },
+  search: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, minHeight: 46, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.line },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { paddingVertical: 10, paddingHorizontal: 13, borderRadius: 22, backgroundColor: colors.lavender },
+  active: { backgroundColor: colors.violet },
+  list: { width: '100%', maxWidth: 480, alignSelf: 'center' },
+  page: { paddingHorizontal: 20, paddingBottom: 24 },
+  continent: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
+  city: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 14, borderBottomWidth: 1, borderColor: colors.line },
   country: { flexDirection: 'row', padding: 14, gap: 12, backgroundColor: colors.surface, borderColor: colors.line, alignItems: 'center' },
-  flag: { backgroundColor: '#F5F0E6', width: 54, height: 66, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  footer: { color: colors.muted, textAlign: 'center', paddingVertical: 12 },
-  prototypeLink: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, backgroundColor: colors.lavender, borderColor: colors.violetEdge, marginTop: 4 },
+  places: { padding: 14, gap: 14 },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  explore: { borderColor: colors.violetEdge, backgroundColor: colors.lavender },
 });

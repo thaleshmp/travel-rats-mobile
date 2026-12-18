@@ -67,7 +67,8 @@ const locations: Record<string, [string, number, number, string][]> = {
   ],
 };
 
-const portoCheckIns: Partial<Record<string, string>> = {
+const demoCheckIns: Partial<Record<string, string>> = {
+  'Torre Eiffel': '2026-12-05T14:30:00Z',
   Ribeira: '2026-12-08T15:20:00Z',
   'Ponte Dom Luís I': '2026-12-08T16:05:00Z',
 };
@@ -75,7 +76,7 @@ const portoCheckIns: Partial<Record<string, string>> = {
 export const destinations = passportCountries.flatMap(country => country.cities.map(city => {
   const places = city.id === 'lisboa' ? spots : locations[city.id].map(([name, latitude, longitude, detail]) => ({
     name, coordinates: { latitude, longitude }, done: city.places.includes(name), detail,
-    checkedInAt: city.id === 'porto' ? portoCheckIns[name] : undefined,
+    checkedInAt: city.places.includes(name) ? demoCheckIns[name] : undefined,
   }));
   return { ...city, country: country.name, flag: country.flag, spots: places, visitedCount: places.filter(p => p.done).length };
 }));
