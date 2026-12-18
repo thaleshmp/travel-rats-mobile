@@ -1,3 +1,4 @@
+import { PageHeader } from '../src/design-system/PageHeader';
 import { useWardrobe } from '../src/features/shop/WardrobeProvider';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
@@ -41,13 +42,8 @@ export default function ExploreScreen() {
   }
 
   return <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
+    <PageHeader title="Explorar" />
     <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.page}>
-      <View style={styles.header}>
-        <Tactile accessibilityLabel="Voltar" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={styles.back}>
-          <View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="arrow" size={20} /></View>
-        </Tactile>
-        <Label variant="title" accessibilityRole="header">Explorar</Label>
-      </View>
       <View style={styles.search}>
         <Icon name="globe" size={21} color={colors.violet} />
         <TextInput value={query} onChangeText={setQuery} accessibilityLabel="Buscar cidade ou país"
@@ -79,9 +75,8 @@ export default function ExploreScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: space.xl, gap: space.lg },
+  page: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: space.xl, paddingTop: 8, gap: space.lg },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  back: { width: 44, height: 44, backgroundColor: colors.surface, borderColor: colors.line },
   search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, backgroundColor: colors.surface, borderColor: colors.violetEdge, borderWidth: 2, borderRadius: 16 },
   clear: { width: 36, height: 40, borderWidth: 0, borderBottomWidth: 0 },
   section: { color: colors.violetDark },

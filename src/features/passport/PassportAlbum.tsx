@@ -1,3 +1,4 @@
+import { PageHeader } from '../../design-system/PageHeader';
 import { ContinentBadges } from './ContinentBadges';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
@@ -67,7 +68,8 @@ export default function PassportAlbum() {
   const countries = catalog.map(country => ({
     ...country, cities: country.cities.filter(city => city.places.length > 0),
   })).filter(country => country.cities.length > 0);
-  const list = () => router.push('/passaporte/lista');
+  const listAction = <Pressable accessibilityRole="button" accessibilityLabel="Ver em lista"
+    onPress={() => router.push('/passaporte/lista')} style={s.control}><Label style={s.gold}>Lista</Label></Pressable>;
   const { width, height } = useWindowDimensions();
   const focused = useIsFocused();
   const [orientation, setOrientation] = useState(0);
@@ -170,13 +172,7 @@ export default function PassportAlbum() {
       ],
     }]}>
     {!country || !horizontal ? <>
-      <View style={[s.bar, { width: '100%', maxWidth: 450, alignSelf: 'center', marginTop: 6 }]}>
-        <Pressable accessibilityLabel="Voltar" onPress={exit} style={s.control}>
-          <View style={s.reverse}><Icon name="arrow" color={colors.gold} size={22} /></View>
-        </Pressable>
-        <Label variant="heading" style={s.light}>Meu passaporte</Label>
-        <Pressable accessibilityLabel="Ver em lista" onPress={list} style={s.control}><Label style={s.gold}>Lista</Label></Pressable>
-      </View>
+      <PageHeader title="Meu passaporte" dark inset={10} onBack={exit} right={listAction} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={s.prompt}>
       <ContinentBadges countries={catalog} />
       {country ? <>
@@ -192,14 +188,8 @@ export default function PassportAlbum() {
       </> : <Label style={s.light}>Faça um check-in para abrir a primeira página do passaporte.</Label>}
       </ScrollView>
     </> : <>
-      <View style={s.bar}>
-        <Pressable accessibilityLabel="Voltar" onPress={exit} style={s.control}>
-          <View style={s.reverse}><Icon name="arrow" color={colors.gold} size={22} /></View>
-        </Pressable>
-        <Label variant="heading" style={s.light}>{country.flag}  {country.name}</Label>
-        <Label variant="small" style={s.gold}>{stamps.filter(isEarned).length}/{stamps.length} carimbos</Label>
-        <Pressable onPress={list} style={s.control}><Label style={s.gold}>Lista</Label></Pressable>
-      </View>
+      <PageHeader title={`${country.flag} ${country.name}`} dark wide inset={10} onBack={exit}
+        subtitle={`${stamps.filter(isEarned).length}/${stamps.length} carimbos`} right={listAction} />
       <View style={s.binding} onLayout={e => setFrame(e.nativeEvent.layout)} {...swipe.panHandlers}>
         {frame.width > 0 && <>
           <View style={[s.spread, { flex: 1 }]} pointerEvents={direction ? 'none' : 'auto'}>

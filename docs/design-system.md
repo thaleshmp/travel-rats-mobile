@@ -2,6 +2,13 @@
 
 Uma aventura de bolso. Interface clara e divertida, com um ratinho viajante no centro da experiência. Esta primeira versão explora a direção visual com dados locais de Lisboa; não representa integração com GPS, conta ou backend.
 
+## Cabeçalho de navegação
+
+Use `src/design-system/PageHeader.tsx` dentro da área segura, antes do conteúdo rolável.
+O título centralizado usa Nunito 800, tamanho 18. O botão Voltar mede 48 × 48.
+Use `right` para ações ou saldo, `dark` sobre fundo escuro e `wide` no álbum horizontal.
+A Home mantém o cabeçalho de marca.
+
 ## Referências e decisões
 
 - [Duolingo: shape language](https://blog.duolingo.com/shape-language-duolingos-art-style/): silhuetas simples, formas arredondadas, ilustrações vetoriais expressivas e espaço para respirar.

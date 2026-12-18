@@ -1,3 +1,4 @@
+import { PageHeader } from '../../design-system/PageHeader';
 import { useWardrobe } from '../shop/WardrobeProvider';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -71,10 +72,7 @@ export default function CountryPassportScreen() {
   }
   if (!country) return <SafeAreaView style={styles.screen}><View style={{ padding: 24, gap: 16 }}><Label variant="heading">País não encontrado</Label><Button onPress={() => router.replace('/passaporte')}>Voltar ao passaporte</Button></View></SafeAreaView>;
   return <SafeAreaView style={styles.screen}>
-    <View style={styles.header}>
-      <Tactile accessibilityLabel="Voltar aos países" onPress={() => router.canGoBack() ? router.back() : router.replace('/passaporte')} style={styles.back}><View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="arrow" size={20} /></View></Tactile>
-      <Label style={styles.headerTitle}>{country.flag} {country.name}</Label><Label variant="small" style={styles.preview}>Prévia</Label>
-    </View>
+    <PageHeader title={`${country.flag} ${country.name}`} fallback="/passaporte" right={<Label variant="small" style={styles.preview}>Prévia</Label>} />
     <View style={styles.book} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
       <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={({ nativeEvent }) => { const index = Math.max(0, Math.min(country.cities.length - 1, Math.round(nativeEvent.contentOffset.x / width))); pageRef.current = index; setPage(index); }}>
         {country.cities.map((city, index) => <View key={city.id} accessibilityElementsHidden={page !== index} importantForAccessibility={page !== index ? 'no-hide-descendants' : 'auto'} style={{ width, flexShrink: 0 }}><CityPage city={city} number={index + 1} onSelect={stamp => setSelected({ city, stamp })} /></View>)}

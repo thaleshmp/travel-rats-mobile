@@ -1,5 +1,6 @@
+import { PageHeader } from '../../design-system/PageHeader';
 import { useId, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -51,12 +52,9 @@ export default function ItineraryScreen({ version = 'classic', cityId }: { versi
   }
 
   return <SafeAreaView style={styles.screen}>
-    <View style={styles.header}>
-      <Tactile accessibilityLabel="Voltar" onPress={() => router.canGoBack() ? router.back() : router.replace(isTrail ? '/explorar' : '/')} style={styles.back}><View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="arrow" size={21} /></View></Tactile>
-      <Pressable style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onLongPress={isTrail ? undefined : () => router.push('/roteiro-v2')} accessibilityLabel={isTrail ? 'Explorar' : 'Meu roteiro'} accessibilityHint={isTrail ? undefined : 'Segure para abrir o roteiro experimental.'}>
-        <Label style={{ fontFamily: fonts.bold, fontSize: 17 }}>{isTrail ? 'Explorar' : 'Meu roteiro'}</Label>
-      </Pressable><Label variant="small" style={styles.preview}>{isTrail ? 'V2 · Prévia' : 'Prévia'}</Label>
-    </View>
+    <PageHeader title={isTrail ? 'Explorar' : 'Meu roteiro'} fallback={isTrail ? '/explorar' : '/'}
+      onTitleLongPress={isTrail ? undefined : () => router.push('/roteiro-v2')}
+      right={<Label variant="small" style={styles.preview}>{isTrail ? 'V2 · Prévia' : 'Prévia'}</Label>} />
     <View style={styles.scrollArea}>
     <Animated.ScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}
       scrollEventThrottle={16}
@@ -123,9 +121,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   scrollArea: { flex: 1, minHeight: 0 },
   headerFade: { position: 'absolute', top: 0, left: 0, right: 0, height: 44, zIndex: 1 },
-  header: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: space.xl, paddingVertical: space.md, flexDirection: 'row', alignItems: 'center', gap: space.md },
-  back: { width: 48, height: 48, backgroundColor: colors.surface, borderColor: colors.line },
-  headerTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 17 }, preview: { color: colors.muted, backgroundColor: colors.line, borderRadius: 6, paddingHorizontal: 8, fontSize: 11 },
+  preview: { color: colors.muted, backgroundColor: colors.line, borderRadius: 6, paddingHorizontal: 8, fontSize: 11 },
   page: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: space.xl, paddingTop: space.sm },
   hero: { alignItems: 'center', gap: space.sm, marginBottom: space.lg },
   muted: { color: colors.muted }, progressCard: { padding: space.lg, gap: space.md },

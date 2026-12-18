@@ -1,3 +1,4 @@
+import { PageHeader } from '../../design-system/PageHeader';
 import { useWardrobe } from '../shop/WardrobeProvider';
 import { useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, TextInput, View } from 'react-native';
@@ -54,12 +55,7 @@ export default function PassportScreen() {
     return <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="chevron" size={17} color={colors.violetDark} /></View>;
   }
   return <SafeAreaView style={styles.screen}>
-    <View style={styles.header}>
-      <Tactile accessibilityLabel="Voltar ao passaporte" onPress={() => router.canGoBack() ? router.back() : router.replace('/passaporte')} style={styles.back}>
-        <View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="arrow" size={20} /></View>
-      </Tactile>
-      <Label variant="heading" style={{ flex: 1 }}>Cidades e lugares</Label>
-    </View>
+    <PageHeader title="Cidades e lugares" fallback="/passaporte" />
     <View style={styles.tools}>
       <View style={styles.search}>
         <TextInput value={query} onChangeText={value => { setQuery(value); setExpanded({}); }}

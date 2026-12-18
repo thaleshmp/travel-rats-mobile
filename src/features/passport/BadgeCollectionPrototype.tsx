@@ -1,7 +1,7 @@
+import { PageHeader } from '../../design-system/PageHeader';
 import { useWardrobe } from '../shop/WardrobeProvider';
 import { useState } from 'react';
 import { DimensionValue, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Label, Progress, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
@@ -24,7 +24,6 @@ function BadgeTile({ entry, onPress, width = 92, showCity = true }: { entry: Bad
 }
 
 export default function BadgeCollectionPrototype() {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { countries: passportCountries } = useWardrobe();
   const country = passportCountries.find(item => item.id === 'portugal')!;
@@ -33,10 +32,7 @@ export default function BadgeCollectionPrototype() {
   const [selected, setSelected] = useState<BadgeEntry | null>(null);
   const [showAll, setShowAll] = useState(false);
   return <SafeAreaView style={styles.screen}>
-    <View style={styles.header}>
-      <Tactile accessibilityLabel="Voltar ao passaporte" onPress={() => router.canGoBack() ? router.back() : router.replace('/passaporte')} style={styles.back}><View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="arrow" size={20} /></View></Tactile>
-      <Label style={styles.headerTitle}>Coleção de badges</Label><Label variant="small" style={styles.preview}>Protótipo</Label>
-    </View>
+    <PageHeader title="Coleção de badges" fallback="/passaporte" right={<Label variant="small" style={styles.preview}>Protótipo</Label>} />
     <ScrollView contentContainerStyle={styles.page}>
       <View style={styles.panel}>
         <View style={styles.panelHeader}>

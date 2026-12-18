@@ -1,3 +1,4 @@
+import { PageHeader } from '../../design-system/PageHeader';
 import { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -56,10 +57,7 @@ export function DevPanel({ close }: { close: () => void }) {
   }
   return <Modal animationType="slide" onRequestClose={back}>
     <SafeAreaView style={styles.screen}>
-      <View style={styles.header}>
-        <Label variant="heading" style={{ flex: 1 }}>{section ?? 'Simulador'}</Label>
-        {chip(section ? 'Voltar' : 'Fechar', back)}
-      </View>
+      <PageHeader title={section ?? 'Simulador'} onBack={back} inset={2} />
       <View style={styles.summary}>
         <Label style={styles.strong}>{city.name} · {city.visitedCount}/{city.spots.length} lugares</Label>
         <Label variant="small">Nível {player.level} · {player.xp}/{player.targetXp} XP · {wardrobe.balance} ⭐</Label>
@@ -159,7 +157,6 @@ export function DevPanel({ close }: { close: () => void }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas, paddingHorizontal: 18 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 },
   summary: { backgroundColor: colors.lavender, padding: 12, borderRadius: 16 },
   strong: { color: colors.violetDark, fontFamily: fonts.bold },
   entry: { flexDirection: 'row', gap: 12, padding: 14, borderColor: colors.line, backgroundColor: colors.surface, borderBottomWidth: 3 },

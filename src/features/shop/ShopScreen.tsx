@@ -1,7 +1,7 @@
+import { PageHeader } from '../../design-system/PageHeader';
 import { AvatarScene, Backdrop } from '../../components/illustrations/Backdrop';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Traveler } from '../../components/illustrations/Traveler';
 import { GearArt } from '../../components/illustrations/Wearables';
@@ -13,7 +13,6 @@ import { useWardrobe } from './WardrobeProvider';
 
 type Filter = 'Descobrir' | 'Conquistas' | 'Meus itens';
 export default function ShopScreen() {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const { player, demoTravel, wardrobe, acquireItem, equipItem } = useWardrobe();
@@ -31,11 +30,7 @@ export default function ShopScreen() {
   const compact = width < 360 || fontScale > 1.2;
 
   return <SafeAreaView style={styles.screen}>
-    <View style={styles.header}>
-      <Tactile accessibilityLabel="Voltar para a home" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={styles.iconButton}><View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="arrow" size={21} /></View></Tactile>
-      <Label style={styles.headerTitle}>Lojinha de viagem</Label>
-      <View style={styles.wallet} accessibilityLabel={`Saldo: ${wardrobe.balance} pontos de demonstração`}><Icon name="star" size={16} color={colors.goldInk} /><Label style={styles.walletText}>{wardrobe.balance}</Label></View>
-    </View>
+    <PageHeader title="Lojinha de viagem" right={<View style={styles.wallet} accessibilityLabel={`Saldo: ${wardrobe.balance} pontos de demonstração`}><Icon name="star" size={16} color={colors.goldInk} /><Label style={styles.walletText}>{wardrobe.balance}</Label></View>} />
     <ScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
       <View style={styles.intro}><Label variant="eyebrow" style={{ color: colors.violet }}>SOUVENIRS PARA VESTIR</Label><Label variant="title" style={styles.center}>Cada viagem deixa um estilo.</Label><Label style={[styles.muted, styles.center]}>Explore lugares. Desbloqueie novas versões de você.</Label></View>
       <View style={[styles.hero, compact && { flexDirection: 'column' }]}>
@@ -86,8 +81,8 @@ export default function ShopScreen() {
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas }, header: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: space.lg, gap: space.sm, flexDirection: 'row', alignItems: 'center' },
-  headerTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 16 }, iconButton: { width: 48, height: 48, backgroundColor: colors.surface, borderColor: colors.line }, wallet: { backgroundColor: colors.gold, borderRadius: radius.pill, padding: 9, flexDirection: 'row', gap: 5, alignItems: 'center' }, walletText: { fontFamily: fonts.bold, fontSize: 14, color: colors.goldInk },
+  screen: { flex: 1, backgroundColor: colors.canvas },
+  iconButton: { width: 48, height: 48, backgroundColor: colors.surface, borderColor: colors.line }, wallet: { backgroundColor: colors.gold, borderRadius: radius.pill, padding: 9, flexDirection: 'row', gap: 5, alignItems: 'center' }, walletText: { fontFamily: fonts.bold, fontSize: 14, color: colors.goldInk },
   page: { padding: space.xl, paddingTop: space.sm, width: '100%', maxWidth: 480, alignSelf: 'center' }, intro: { alignItems: 'center', gap: space.sm }, center: { textAlign: 'center' }, muted: { color: colors.muted },
   hero: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginVertical: space.xl }, heroCircle: { width: 160, height: 160, borderRadius: radius.pill, backgroundColor: colors.lavender, position: 'absolute', left: -5 }, heroCopy: { flex: 1, gap: space.sm },
   tip: { backgroundColor: colors.gold, borderColor: colors.goldEdge, padding: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.md },

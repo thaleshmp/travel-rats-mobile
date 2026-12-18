@@ -1,3 +1,4 @@
+import { PageHeader } from '../src/design-system/PageHeader';
 import { ReactNode } from 'react';
 import { useRouter } from 'expo-router';
 import { PanelButton } from '../src/design-system/PanelButton';
@@ -40,8 +41,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export default function DesignSystemScreen() {
   const router = useRouter();
   return <SafeAreaView style={styles.screen}>
+    <PageHeader title="Design System" />
     <ScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
-      <Label variant="title">Design System</Label>
       <Label style={styles.muted}>Catálogo visual dos tokens e componentes do app.</Label>
 
       <Section title="TIPOGRAFIA">
