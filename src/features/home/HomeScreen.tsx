@@ -62,14 +62,14 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
   const shirt = look.shirt;
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [viewport, setViewport] = useState({ width, height: height - insets.top - insets.bottom });
-  const availableHeight = viewport.height;
-  const compact = viewport.width < 340 || fontScale > (isV2 ? 1.05 : 1.2) || availableHeight < (isV2 ? 675 : 620);
+  const availableWidth = width - insets.left - insets.right;
+  const availableHeight = height - insets.top - insets.bottom;
+  const compact = availableWidth < 340 || fontScale > (isV2 ? 1.05 : 1.2) || availableHeight < (isV2 ? 675 : 620);
   const panelHeight = isV2 ? Math.max(280, (availableHeight - 16) * 0.32) : Math.max(218, (availableHeight - 16) * 0.3);
   const topHeight = Math.max(0, availableHeight - 16 - panelHeight);
   const [stageHeight, setStageHeight] = useState(320);
-  const avatarSize = Math.max(150, Math.min((stageHeight - 80) / 1.18, (Math.min(viewport.width, 480) - 48) * 0.72));
-  const stageWidth = Math.min(viewport.width, 480) - space.xl * 2;
+  const avatarSize = Math.max(150, Math.min((stageHeight - 80) / 1.18, (Math.min(availableWidth, 480) - 48) * 0.72));
+  const stageWidth = Math.min(availableWidth, 480) - space.xl * 2;
   function goToSlide(index: number) {
     setPage(index);
     carousel.current?.scrollTo({ x: index * stageWidth, animated: true });
@@ -120,7 +120,6 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
   );
 
   return <SafeAreaView style={styles.screen}>
-    <View style={styles.viewport} onLayout={({ nativeEvent: { layout } }) => setViewport({ width: layout.width, height: layout.height })}>
     <ScrollView contentContainerStyle={[styles.page, compact ? { minHeight: availableHeight } : { height: availableHeight }]} showsVerticalScrollIndicator={false} bounces={false}>
       <View style={compact ? undefined : { height: topHeight }}>
       <View style={styles.header}>
@@ -249,7 +248,6 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
       </>}
       </View>
     </ScrollView>
-    </View>
 
     {__DEV__ && debug && <DevPanel close={() => { setDebug(false); goToSlide(0); }} />}
     {checkInSpot && <SpotDetails spot={checkInSpot} cityId={activeCity.id} city={activeCity.name} country={activeCity.country}
@@ -305,7 +303,6 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   page: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.sm },
-  viewport: { flex: 1 },
   progressGroup: { gap: space.sm },
   filledAdventure: { flex: 1, justifyContent: 'space-between' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },

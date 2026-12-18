@@ -25,7 +25,7 @@ export default function RootLayout() {
     <>
       <StatusBar barStyle="dark-content" />
       <AuthGate><WardrobeProvider><Stack screenOptions={{ headerShown: false, orientation: 'portrait', contentStyle: { backgroundColor: colors.canvas } }}>
-        <Stack.Screen name="passaporte/index" options={{ orientation: 'default' }} />
+        <Stack.Screen name="passaporte/index" options={{ gestureEnabled: false }} />
       </Stack></WardrobeProvider></AuthGate>
     </>
   );

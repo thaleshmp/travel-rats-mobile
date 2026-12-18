@@ -6,6 +6,11 @@ itens equipados com a home durante a sessão. Próximo passo: validar preços,
 critérios de conquistas e persistência da conta antes de integrar compras e
 check-ins reais. Testar o fluxo em aparelhos iOS/Android.
 
+**Passaporte — alternativa preservada:** a versão vertical em lista continua em
+`/passaporte/lista` (`app/passaporte/lista.tsx` → `src/features/passport/PassportScreen.tsx`).
+Os atalhos estão ocultos no álbum horizontal (`PassportAlbum.tsx`). A rota pode
+ser reaberta para comparação sem recriar a tela.
+
 > ⚠️ Fase 0 ainda pendente: blocos no calendário, testemunha, critério de parada.
 
 ---
