@@ -82,3 +82,6 @@ export const destinations = passportCountries.flatMap(country => country.cities.
 }));
 
 export type Destination = typeof destinations[number];
+
+
+export { spotId } from './spotId';

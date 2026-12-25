@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { CheckInReward } from './CheckInReward';
 import { CHECK_IN_POINTS, useWardrobe } from '../shop/WardrobeProvider';
 import { Alert, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -17,7 +17,10 @@ const checkInDate = new Intl.DateTimeFormat('pt-BR', {
 type Props = { cityId: string; spot: DemoSpot; city: string; country: string; flag: string; close: () => void };
 
 export function SpotDetails({ cityId, spot, city, country, flag, close }: Props) {
-  const { checkIn, destinations, location, activeCity } = useWardrobe();
+  const { checkIn, destinations, location, activeCity, source } = useWardrobe();
+  const [pending, setPending] = useState(false);
+  const busy = useRef(false);
+  const [error, setError] = useState('');
   const alreadyVisited = useRef(spot.done).current;
   const destination = destinations.find(item => item.id === cityId);
   const { bottom } = useSafeAreaInsets();
@@ -26,6 +29,17 @@ export function SpotDetails({ cityId, spot, city, country, flag, close }: Props)
   const ready = canCheckIn({ done: spot.done, distanceMeters });
   const tone = spot.done ? tones.green : ready ? tones.violet : tones.peach;
   const status = spot.done ? 'Carimbo conquistado' : ready ? 'Você chegou!' : 'Fora do raio de check-in';
+
+  async function register() {
+    if (busy.current) return;
+    busy.current = true;
+    setPending(true);
+    setError('');
+    const outcome = await checkIn(cityId, spot.name);
+    busy.current = false;
+    setPending(false);
+    if (!outcome.ok) setError(outcome.message);
+  }
 
   async function openMap() {
     const query = encodeURIComponent([spot.name, city, country].join(', '));
@@ -78,12 +92,13 @@ export function SpotDetails({ cityId, spot, city, country, flag, close }: Props)
               <Label style={[styles.bold, { color: tone.ink, flex: 1 }]}>{status}</Label>
             </View>
             {!spot.done && <Label variant="small">{ready
-              ? `Registre sua visita para ganhar um carimbo e ${CHECK_IN_POINTS} pontos nesta sessão de demonstração.`
+              ? `Registre sua visita para ganhar um carimbo e ${CHECK_IN_POINTS} pontos${source === 'demo' ? ' nesta sessão de demonstração' : ''}.`
               : `Para ganhar o carimbo, fique a menos de ${CHECK_IN_RADIUS_METERS} m deste lugar.`}</Label>}
           </View>
+          {!!error && <Label accessibilityLiveRegion="polite" style={[styles.bold, { color: colors.redInk }]}>{error}</Label>}
           <Label variant="small" style={styles.muted}>Distância em linha reta a partir da localização simulada em {activeCity.name}.</Label>
         </ScrollView>
-        {ready && <Button onPress={() => checkIn(cityId, spot.name)} icon="pin-check">Fazer check-in</Button>}
+        {ready && <Button onPress={register} icon="pin-check">{pending ? 'Registrando…' : 'Fazer check-in'}</Button>}
         <Button secondary={ready} onPress={openMap} icon="route">Abrir no mapa</Button>
       </View>
     </View>}

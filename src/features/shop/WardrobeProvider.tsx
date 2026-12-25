@@ -1,14 +1,25 @@
-import { createContext, ReactNode, useContext, useState } from 'react';
-import { destinations as initialDestinations, type Destination } from '../../demo/destinations';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, View } from 'react-native';
+import { destinations as initialDestinations, spotId, type Destination } from '../../demo/destinations';
 import { CHECK_IN_XP, visitReward } from '../itinerary/progression';
 import { player, mockUserLocation } from '../../demo/travel';
 import { passportCountries } from '../passport/demo';
-import { registerVisit } from '../itinerary/proximity';
+import { CHECK_IN_RADIUS_METERS, registerVisit } from '../itinerary/proximity';
 import { catalog, acquire, equip, initialWardrobe, TravelProgress, Wardrobe } from './catalog';
+import { Auth } from '../../lib/AuthGate';
+import { createApi, type CheckInResult, type Me } from '../../lib/api';
+import { colors } from '../../design-system/tokens';
 
 export const CHECK_IN_POINTS = 100;
 
-type Session = { cityId: string; location: typeof mockUserLocation; player: typeof player; wardrobe: Wardrobe; destinations: Destination[] };
+/** `account`: progress saved in Supabase through the API. `demo`: local fixtures for the simulator. */
+export type DataSource = 'account' | 'demo';
+export type CheckInOutcome = { ok: true } | { ok: false; message: string };
+
+type Session = {
+  source: DataSource; cityId: string; location: typeof mockUserLocation; player: typeof player;
+  wardrobe: Wardrobe; destinations: Destination[];
+};
 export type Simulation =
   | { type: 'location'; cityId: string; spot: string; far: boolean }
   | { type: 'visits'; count: number; spot: string }
@@ -20,11 +31,17 @@ type Demo = Session & {
   simulate: (action: Simulation) => void;
   demoTravel: TravelProgress;
   countries: typeof passportCountries;
-  checkIn: (cityId: string, name: string) => void;
+  checkIn: (cityId: string, name: string) => Promise<CheckInOutcome>;
   acquireItem: (id: string) => void;
   equipItem: (id: string) => void;
+  switchSource: (next: DataSource) => Promise<boolean>;
+  resetAccount: () => Promise<boolean>;
 };
 const Context = createContext<Demo | null>(null);
+const api = createApi();
+
+// Simulator actions that only make sense with local fixtures; the server owns account progress.
+const demoOnly = new Set<Simulation['type']>(['visits', 'xp', 'stars', 'almost', 'clear', 'reset']);
 
 function travelProgress(destinations: Destination[]): TravelProgress {
   const progress: TravelProgress = {};
@@ -38,17 +55,58 @@ function travelProgress(destinations: Destination[]): TravelProgress {
   return progress;
 }
 
-const initial: Session = { cityId: 'lisboa', location: mockUserLocation, player, wardrobe: initialWardrobe, destinations: initialDestinations };
+const initial: Session = {
+  source: 'demo', cityId: 'lisboa', location: mockUserLocation, player, wardrobe: initialWardrobe, destinations: initialDestinations,
+};
+
+const withLevelItems = (owned: string[], level: number) =>
+  [...owned, ...catalog.filter(item => item.level && item.level <= level && !owned.includes(item.id)).map(item => item.id)];
+
+/** Rebuilds the session from the server: the catalog stays local, visits and rewards come from the account. */
+function fromAccount(me: Me, current: Session): Session {
+  const visits = new Map(me.checkins.map(visit => [visit.spotId, visit.checkedInAt]));
+  const destinations = initialDestinations.map(city => {
+    const spots = city.spots.map(spot => {
+      const checkedInAt = visits.get(spotId(city.id, spot.name));
+      return { ...spot, done: !!checkedInAt, checkedInAt };
+    });
+    const places = spots.filter(spot => spot.done).map(spot => spot.name);
+    return { ...city, spots, places, visited: places.length > 0, visitedCount: places.length,
+      stamps: city.stamps.map(stamp => ({ ...stamp, progress: stamp.kind === 'tour' ? places.length : 0 })) };
+  });
+  const { name, level, xp, targetXp, stars } = me.profile;
+  return {
+    source: 'account', cityId: current.cityId, location: current.location, player: { name, level, xp, targetXp },
+    wardrobe: { ...initialWardrobe, balance: stars, owned: withLevelItems(initialWardrobe.owned, level) },
+    destinations,
+  };
+}
+
+function applyCheckIn(current: Session, cityId: string, name: string, result: Extract<CheckInResult, { ok: true }>): Session {
+  const { name: playerName, level, xp, targetXp } = result.profile;
+  return {
+    ...current,
+    player: { name: playerName, level, xp, targetXp },
+    // Shop purchases are still local, so add the reward instead of replacing the balance.
+    wardrobe: { ...current.wardrobe, balance: current.wardrobe.balance + result.starsEarned,
+      owned: withLevelItems(current.wardrobe.owned, level) },
+    destinations: current.destinations.map(city => {
+      if (city.id !== cityId) return city;
+      const spots = city.spots.map(spot => spot.name === name ? { ...spot, done: true, checkedInAt: result.checkedInAt } : spot);
+      const visitedCount = spots.filter(spot => spot.done).length;
+      return { ...city, spots, visitedCount, visited: true, places: [...city.places.filter(place => place !== name), name],
+        stamps: city.stamps.map(stamp => stamp.kind === 'tour' ? { ...stamp, progress: visitedCount } : stamp) };
+    }),
+  };
+}
 
 function grant(current: Session, xp: number, stars: number) {
   const total = current.player.xp + xp;
   const level = current.player.level + Math.floor(total / current.player.targetXp);
-  const rewards = catalog.filter(item => item.level && item.level <= level && !current.wardrobe.owned.includes(item.id));
   return {
     ...current,
     player: { ...current.player, level, xp: total % current.player.targetXp },
-    wardrobe: { ...current.wardrobe, balance: current.wardrobe.balance + stars,
-      owned: [...current.wardrobe.owned, ...rewards.map(item => item.id)] },
+    wardrobe: { ...current.wardrobe, balance: current.wardrobe.balance + stars, owned: withLevelItems(current.wardrobe.owned, level) },
   };
 }
 
@@ -89,36 +147,113 @@ function simulateState(current: Session, action: Simulation, now: string): Sessi
   }
 }
 
-// A visit and its reward are one session-only update.
+function failureMessage(result: Extract<CheckInResult, { ok: false }>) {
+  switch (result.reason) {
+    case 'too_far': return `Você está a ${Math.round(result.distanceMeters ?? 0)} m. Chegue a menos de ${CHECK_IN_RADIUS_METERS} m.`;
+    case 'already_checked_in': return 'Você já fez check-in neste lugar.';
+    case 'spot_not_found': return 'Este lugar ainda não existe no servidor.';
+    default: return 'Localização inválida. Tente novamente.';
+  }
+}
+
 export function WardrobeProvider({ children }: { children: ReactNode }) {
+  const { accessToken } = useContext(Auth);
+  const token = useRef(accessToken);
+  token.current = accessToken;
   const [session, setSession] = useState<Session>(initial);
+  const [loading, setLoading] = useState(true);
+  const latest = useRef(session);
+  latest.current = session;
+
+  const loadAccount = useCallback(async () => {
+    try {
+      const me = await api.me(token.current);
+      setSession(current => fromAccount(me, current));
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void loadAccount().then(ok => {
+      if (!active) return;
+      if (!ok) Alert.alert('Sem conexão com a API', 'Mostrando dados de demonstração. Seu progresso não será salvo.');
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, [loadAccount]);
+
   function simulate(action: Simulation) {
-    if (!__DEV__) return;
+    if (!__DEV__ || (latest.current.source === 'account' && demoOnly.has(action.type))) return;
     const now = new Date().toISOString();
     setSession(current => simulateState(current, action, now));
   }
-  function checkIn(cityId: string, name: string) {
-    const now = new Date().toISOString();
-    setSession(current => {
-      const city = current.destinations.find(item => item.id === cityId);
-      if (!city) return current;
-      const spots = registerVisit(city.spots, name, current.location, now);
-      if (spots === city.spots) return current;
-      const visitedCount = city.visitedCount + 1;
-      const updated = {
-        ...city, spots, visitedCount, visited: true, places: [...city.places, name],
-        stamps: city.stamps.map(stamp => stamp.kind === 'tour' ? { ...stamp, progress: visitedCount } : stamp),
-      };
-      const { xp } = visitReward(visitedCount, spots.length);
-      return { ...grant(current, xp, CHECK_IN_POINTS),
-        destinations: current.destinations.map(item => item === city ? updated : item) };
-    });
+
+  async function checkIn(cityId: string, name: string): Promise<CheckInOutcome> {
+    const current = latest.current;
+    if (current.source === 'demo') {
+      const now = new Date().toISOString();
+      setSession(state => {
+        const city = state.destinations.find(item => item.id === cityId);
+        if (!city) return state;
+        const spots = registerVisit(city.spots, name, state.location, now);
+        if (spots === city.spots) return state;
+        const visitedCount = city.visitedCount + 1;
+        const updated = {
+          ...city, spots, visitedCount, visited: true, places: [...city.places, name],
+          stamps: city.stamps.map(stamp => stamp.kind === 'tour' ? { ...stamp, progress: visitedCount } : stamp),
+        };
+        const { xp } = visitReward(visitedCount, spots.length);
+        return { ...grant(state, xp, CHECK_IN_POINTS),
+          destinations: state.destinations.map(item => item === city ? updated : item) };
+      });
+      return { ok: true };
+    }
+    try {
+      const { latitude, longitude } = current.location;
+      const result = await api.checkIn(token.current, { spotId: spotId(cityId, name), latitude, longitude });
+      if (result.ok) {
+        setSession(state => applyCheckIn(state, cityId, name, result));
+        return { ok: true };
+      }
+      if (result.reason === 'already_checked_in') void loadAccount();
+      return { ok: false, message: failureMessage(result) };
+    } catch {
+      return { ok: false, message: 'Não foi possível conectar à API. Tente novamente.' };
+    }
   }
+
+  async function switchSource(next: DataSource) {
+    if (next === 'demo') {
+      setSession(initial);
+      return true;
+    }
+    return loadAccount();
+  }
+
+  async function resetAccount() {
+    try {
+      await api.resetProgress(token.current);
+      return await loadAccount();
+    } catch {
+      return false;
+    }
+  }
+
+  if (loading) {
+    return <View style={{ flex: 1, backgroundColor: colors.canvas, alignItems: 'center', justifyContent: 'center' }}>
+      <ActivityIndicator size="large" color={colors.violet} accessibilityLabel="Carregando seu progresso" />
+    </View>;
+  }
+
   const countries = passportCountries.map(country => ({
     ...country, cities: country.cities.map(city => session.destinations.find(item => item.id === city.id) ?? city),
   }));
   return <Context.Provider value={{
-    ...session, simulate, activeCity: session.destinations.find(c => c.id === session.cityId)!, countries, checkIn, demoTravel: travelProgress(session.destinations),
+    ...session, simulate, activeCity: session.destinations.find(c => c.id === session.cityId)!, countries, checkIn,
+    demoTravel: travelProgress(session.destinations), switchSource, resetAccount,
     acquireItem: id => setSession(s => ({ ...s, wardrobe: acquire(s.wardrobe, id, travelProgress(s.destinations)) })),
     equipItem: id => setSession(s => ({ ...s, wardrobe: equip(s.wardrobe, id) })),
   }}>{children}</Context.Provider>;

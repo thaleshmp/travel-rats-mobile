@@ -10,6 +10,27 @@ check-ins reais. Testar o fluxo em aparelhos iOS/Android.
 A rota `/passaporte/lista` (`src/features/passport/PassportScreen.tsx`) mostra
 todas as cidades e seus lugares, mesmo sem visitas.
 
+**Sons de conquista — pausado:** a primeira versão não agradou e foi desligada.
+A infraestrutura ficou pronta, mas sem uso (nada é carregado no app):
+`expo-audio` instalado, `src/lib/sounds.ts` (hook `useAchievementSounds`),
+`assets/sounds/*.wav` e o gerador `scripts/generate-sounds.py` (`npm run sounds`).
+Para retomar: escolher/criar novos sons e chamar `play()` em
+`src/features/itinerary/CheckInReward.tsx` (carimbo, medalha, nível, item).
+Feedback até aqui: a 1ª versão estava alta e "8-bit"; a 2ª (kalimba, mais baixa)
+também não convenceu. Procurar algo mais sutil e leve.
+
+**Progresso real (Supabase):** perfil e check-ins agora são salvos na conta.
+- Banco: `api/db/migrations/000001_initial_schema.sql` (tabelas, RLS e as funções
+  `ensure_profile`, `check_in`, `reset_my_progress`) e `000002_seed_destinations.sql`
+  (gerado por `mobile/scripts/generate-seed.cjs`). Aplicadas com `npm run db:migrate -- --target development`.
+- API: `GET /api/me`, `POST /api/checkins`, `DELETE /api/me/progress` (só fora de produção).
+  A API usa o token do usuário; estrelas, XP, nível e medalhas são calculados no banco.
+- App: `WardrobeProvider` carrega `/api/me` ao entrar. Simulador → Sessão alterna
+  entre "Minha conta" e "Demonstração" e permite zerar o progresso da conta.
+- Ainda local: compras da loja e itens equipados (somem ao recarregar), selos que não
+  são "Tour completed", e a localização (simulada). Próximo: persistir loja/guarda-roupa e GPS real.
+- Nome do perfil vem do e-mail; ajuste `profiles.display_name` no Supabase se quiser.
+
 > ⚠️ Fase 0 ainda pendente: blocos no calendário, testemunha, critério de parada.
 
 ---

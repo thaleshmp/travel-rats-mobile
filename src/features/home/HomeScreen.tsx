@@ -1,21 +1,20 @@
-import { DevPanel } from './DevPanel';
-import { AvatarScene } from '../../components/illustrations/Backdrop';
-import { SpotDetails } from '../itinerary/SpotDetails';
-import { canCheckIn, CHECK_IN_RADIUS_METERS, orderByProximity } from '../itinerary/proximity';
-import { useContext, useRef } from 'react';
-import { Auth } from '../../lib/AuthGate';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse } from 'react-native-svg';
 import { AnimatedTraveler } from '../../components/illustrations/AnimatedTraveler';
+import { AvatarScene } from '../../components/illustrations/Backdrop';
 import { Traveler } from '../../components/illustrations/Traveler';
 import { Button, Label, OrbitButton, Progress, Surface, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts, radius, space } from '../../design-system/tokens';
+import { Auth } from '../../lib/AuthGate';
+import { canCheckIn, CHECK_IN_RADIUS_METERS, orderByProximity } from '../itinerary/proximity';
+import { SpotDetails } from '../itinerary/SpotDetails';
 import { appearance } from '../shop/catalog';
 import { useWardrobe } from '../shop/WardrobeProvider';
+import { DevPanel } from './DevPanel';
 
 import { Lisbon } from '../../components/illustrations/Lisbon';
 import { BadgeProgress, badges } from '../itinerary/BadgeProgress';
@@ -123,7 +122,7 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
     <ScrollView contentContainerStyle={[styles.page, compact ? { minHeight: availableHeight } : { height: availableHeight }]} showsVerticalScrollIndicator={false} bounces={false}>
       <View style={compact ? undefined : { height: topHeight }}>
       <View style={styles.header}>
-        <Pressable delayLongPress={__DEV__ ? 1500 : 500} onLongPress={__DEV__ ? () => setDebug(true) : () => router.push('/design')} style={styles.brand}><View style={styles.brandMark}><Icon name="route" size={21} color={colors.violet} /></View><Label style={styles.wordmark}>travel rats<Label style={{ color: colors.violet }}>.</Label></Label></Pressable>
+        <Pressable onLongPress={__DEV__ ? () => setDebug(true) : () => router.push('/design')} style={styles.brand}><View style={styles.brandMark}><Icon name="route" size={21} color={colors.violet} /></View><Label style={styles.wordmark}>travel rats<Label style={{ color: colors.violet }}>.</Label></Label></Pressable>
         <Pressable onPress={logout} accessibilityRole="button" hitSlop={6}><Label variant="small" style={{ color: colors.violetDark }}>Sair</Label></Pressable>
         <View style={styles.points} accessibilityLabel={`Saldo: ${wardrobe.balance} pontos de demonstração`}><Icon name="star" color={colors.goldInk} size={16} /><Label style={styles.pointsText}>{wardrobe.balance}</Label></View>
       </View>
