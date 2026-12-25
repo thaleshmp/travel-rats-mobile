@@ -19,17 +19,15 @@ Para retomar: escolher/criar novos sons e chamar `play()` em
 Feedback até aqui: a 1ª versão estava alta e "8-bit"; a 2ª (kalimba, mais baixa)
 também não convenceu. Procurar algo mais sutil e leve.
 
-**Progresso real (Supabase):** perfil e check-ins agora são salvos na conta.
-- Banco: `api/db/migrations/000001_initial_schema.sql` (tabelas, RLS e as funções
-  `ensure_profile`, `check_in`, `reset_my_progress`) e `000002_seed_destinations.sql`
-  (gerado por `mobile/scripts/generate-seed.cjs`). Aplicadas com `npm run db:migrate -- --target development`.
-- API: `GET /api/me`, `POST /api/checkins`, `DELETE /api/me/progress` (só fora de produção).
-  A API usa o token do usuário; estrelas, XP, nível e medalhas são calculados no banco.
-- App: `WardrobeProvider` carrega `/api/me` ao entrar. Simulador → Sessão alterna
-  entre "Minha conta" e "Demonstração" e permite zerar o progresso da conta.
-- Ainda local: compras da loja e itens equipados (somem ao recarregar), selos que não
-  são "Tour completed", e a localização (simulada). Próximo: persistir loja/guarda-roupa e GPS real.
-- Nome do perfil vem do e-mail; ajuste `profiles.display_name` no Supabase se quiser.
+**Progresso real (Supabase):** perfil, check-ins e histórico ficam salvos na conta.
+- Regras do jogo na API, em TypeScript: `api/src/domain/progression.ts` (regras),
+  `api/src/services/progressService.ts` (check-in passo a passo) e
+  `api/src/adapters/postgres/progressStore.ts` (SQL). A API fala com o Postgres via `pg`.
+- Banco: só tabelas, restrições e o helper `dev.reset_player_progress`. Ver `api/db/migrations/README.md`.
+- API: `GET /api/me`, `POST /api/checkins`, `GET /api/me/history`, `DELETE /api/me/progress` (fora de produção).
+- App: Simulador → Sessão alterna "Minha conta" e "Demonstração"; Simulador → Histórico mostra o log.
+- Ainda local: loja e guarda-roupa, selos que não são "Tour completed" e a localização (simulada).
+- Supabase gratuito pausa projetos parados; se o login falhar com "Não foi possível concluir o pedido", conferir no painel.
 
 > ⚠️ Fase 0 ainda pendente: blocos no calendário, testemunha, critério de parada.
 

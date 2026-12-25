@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Label, Tactile } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts, radius, space, tones } from '../../design-system/tokens';
+import { LoadingOverlay } from '../../design-system/LoadingOverlay';
 
 import type { DemoSpot } from '../../types/spot';
 import { canCheckIn, CHECK_IN_RADIUS_METERS, distanceInMeters, formatDistance } from './proximity';
@@ -98,9 +99,10 @@ export function SpotDetails({ cityId, spot, city, country, flag, close }: Props)
           {!!error && <Label accessibilityLiveRegion="polite" style={[styles.bold, { color: colors.redInk }]}>{error}</Label>}
           <Label variant="small" style={styles.muted}>Distância em linha reta a partir da localização simulada em {activeCity.name}.</Label>
         </ScrollView>
-        {ready && <Button onPress={register} icon="pin-check">{pending ? 'Registrando…' : 'Fazer check-in'}</Button>}
+        {ready && <Button onPress={register} icon="pin-check">Fazer check-in</Button>}
         <Button secondary={ready} onPress={openMap} icon="route">Abrir no mapa</Button>
       </View>
+      <LoadingOverlay visible={pending} label="Registrando check-in…" />
     </View>}
   </Modal>;
 }

@@ -1,4 +1,5 @@
 import { PageHeader } from '../../design-system/PageHeader';
+import { LoadingOverlay } from '../../design-system/LoadingOverlay';
 import CharacterPicker from '../character/CharacterPicker';
 import { ProgressHistory } from './ProgressHistory';
 import { useState } from 'react';
@@ -27,7 +28,7 @@ const sections = [
 type Section = typeof sections[number][0];
 
 export function DevPanel({ close }: { close: () => void }) {
-  const { activeCity: city, destinations, simulate, equipItem, location, player, wardrobe, source, switchSource, resetAccount } = useWardrobe();
+  const { activeCity: city, destinations, simulate, equipItem, location, player, wardrobe, source, switchSource, resetAccount, busy } = useWardrobe();
   const router = useRouter();
   const nearest = orderByProximity(city.spots, location)[0];
   const [selected, setSelected] = useState(nearest.name);
@@ -189,6 +190,7 @@ export function DevPanel({ close }: { close: () => void }) {
         {!!notice && <Label accessibilityLiveRegion="polite" style={styles.strong}>{notice}</Label>}
       </ScrollView>
       <Button onPress={close}>Voltar à Home</Button>
+      <LoadingOverlay visible={busy} />
     </SafeAreaView>}
   </Modal>;
 }

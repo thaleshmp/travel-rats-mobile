@@ -9,6 +9,7 @@ import { catalog, acquire, equip, initialWardrobe, TravelProgress, Wardrobe } fr
 import { Auth } from '../../lib/AuthGate';
 import { createApi, type CheckInResult, type Me } from '../../lib/api';
 import { colors } from '../../design-system/tokens';
+import { LoadingOverlay } from '../../design-system/LoadingOverlay';
 
 export const CHECK_IN_POINTS = 100;
 
@@ -35,6 +36,8 @@ type Demo = Session & {
   acquireItem: (id: string) => void;
   equipItem: (id: string) => void;
   switchSource: (next: DataSource) => Promise<boolean>;
+  /** True while a request to the API is running. */
+  busy: boolean;
   resetAccount: () => Promise<boolean>;
 };
 const Context = createContext<Demo | null>(null);
@@ -164,16 +167,27 @@ export function WardrobeProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const latest = useRef(session);
   latest.current = session;
+  const [pending, setPending] = useState(0);
+
+  /** Counts running requests so the app can show a loading overlay. */
+  const track = useCallback(async <T,>(request: Promise<T>): Promise<T> => {
+    setPending(count => count + 1);
+    try {
+      return await request;
+    } finally {
+      setPending(count => count - 1);
+    }
+  }, []);
 
   const loadAccount = useCallback(async () => {
     try {
-      const me = await api.me(token.current);
+      const me = await track(api.me(token.current));
       setSession(current => fromAccount(me, current));
       return true;
     } catch {
       return false;
     }
-  }, []);
+  }, [track]);
 
   useEffect(() => {
     let active = true;
@@ -213,7 +227,7 @@ export function WardrobeProvider({ children }: { children: ReactNode }) {
     }
     try {
       const { latitude, longitude } = current.location;
-      const result = await api.checkIn(token.current, { spotId: spotId(cityId, name), latitude, longitude });
+      const result = await track(api.checkIn(token.current, { spotId: spotId(cityId, name), latitude, longitude }));
       if (result.ok) {
         setSession(state => applyCheckIn(state, cityId, name, result));
         return { ok: true };
@@ -235,7 +249,7 @@ export function WardrobeProvider({ children }: { children: ReactNode }) {
 
   async function resetAccount() {
     try {
-      await api.resetProgress(token.current);
+      await track(api.resetProgress(token.current));
       return await loadAccount();
     } catch {
       return false;
@@ -253,10 +267,15 @@ export function WardrobeProvider({ children }: { children: ReactNode }) {
   }));
   return <Context.Provider value={{
     ...session, simulate, activeCity: session.destinations.find(c => c.id === session.cityId)!, countries, checkIn,
-    demoTravel: travelProgress(session.destinations), switchSource, resetAccount,
+    demoTravel: travelProgress(session.destinations), switchSource, resetAccount, busy: pending > 0,
     acquireItem: id => setSession(s => ({ ...s, wardrobe: acquire(s.wardrobe, id, travelProgress(s.destinations)) })),
     equipItem: id => setSession(s => ({ ...s, wardrobe: equip(s.wardrobe, id) })),
-  }}>{children}</Context.Provider>;
+  }}>
+    <View style={{ flex: 1 }}>
+      {children}
+      <LoadingOverlay visible={pending > 0} />
+    </View>
+  </Context.Provider>;
 }
 export function useWardrobe() {
   const context = useContext(Context);

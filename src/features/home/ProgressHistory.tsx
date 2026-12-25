@@ -18,10 +18,14 @@ export function ProgressHistory() {
   const { destinations } = useWardrobe();
   const [events, setEvents] = useState<ProgressEvent[] | null>(null);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   function load() {
     setError('');
-    api.history(accessToken).then(setEvents).catch(() => setError('Não foi possível carregar o histórico.'));
+    setLoading(true);
+    api.history(accessToken).then(setEvents)
+      .catch(() => setError('Não foi possível carregar o histórico.'))
+      .finally(() => setLoading(false));
   }
   useEffect(load, [accessToken]);
 
@@ -40,10 +44,13 @@ export function ProgressHistory() {
   }
 
   if (error) return <><Label>{error}</Label><Tactile onPress={load} style={styles.retry}><Label style={styles.strong}>Tentar de novo</Label></Tactile></>;
-  if (!events) return <ActivityIndicator color={colors.violet} />;
+  if (!events) return <ActivityIndicator size="large" color={colors.violet} accessibilityLabel="Carregando histórico" />;
   return <>
     <Label variant="small">Mais recente primeiro. Começa a contar a partir da criação do histórico.</Label>
-    <Tactile onPress={load} style={styles.retry}><Label style={styles.strong}>Atualizar</Label></Tactile>
+    <View style={styles.top}>
+      <Tactile onPress={load} disabled={loading} style={styles.retry}><Label style={styles.strong}>Atualizar</Label></Tactile>
+      {loading && <ActivityIndicator color={colors.violet} accessibilityLabel="Atualizando" />}
+    </View>
     {!events.length && <Label>Nenhum evento ainda. Faça um check-in.</Label>}
     {events.map(event => <View key={event.id} style={styles.row}>
       <View style={styles.top}>
