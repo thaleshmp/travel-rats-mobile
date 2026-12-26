@@ -29,6 +29,10 @@ também não convenceu. Procurar algo mais sutil e leve.
 - Ainda local: loja e guarda-roupa, selos que não são "Tour completed" e a localização (simulada).
 - Supabase gratuito pausa projetos parados; se o login falhar com "Não foi possível concluir o pedido", conferir no painel.
 
+**Revisão técnica pendente:** `docs/revisao-tecnica-progresso.md` lista os pontos de
+melhoria da refatoração do progresso, com avaliação e ordem sugerida
+(corrida no `loadProfile`, timeouts, pool/instrumentação, JWKS, testes com Postgres real…).
+
 > ⚠️ Fase 0 ainda pendente: blocos no calendário, testemunha, critério de parada.
 
 ---
