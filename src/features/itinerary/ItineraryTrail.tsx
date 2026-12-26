@@ -19,7 +19,7 @@ const spotShapes = [
 ];
 
 export function ItineraryTrail({ city, spots, onSelect }: { city: string; spots: Spot[]; onSelect: (spot: Spot) => void }) {
-  const { location, activeCity } = useWardrobe();
+  const { location, activeCity, radius } = useWardrobe();
   const nearbySpots = orderByProximity(spots, location);
   const [width, setWidth] = useState(320);
   const { fontScale } = useWindowDimensions();
@@ -36,7 +36,7 @@ export function ItineraryTrail({ city, spots, onSelect }: { city: string; spots:
         <PortoTrailBackground width={width} height={height} rowHeight={rowHeight} count={spots.length} />
       </View>
       {nearbySpots.map((spot, index) => {
-        const ready = canCheckIn(spot);
+        const ready = canCheckIn(spot, radius);
         const fill = spot.done ? colors.green : ready ? colors.violet : colors.peach;
         const edge = spot.done ? colors.greenEdge : ready ? colors.violetDark : colors.peachEdge;
         const ink = spot.done ? colors.greenInk : ready ? colors.surface : colors.peachInk;

@@ -10,7 +10,7 @@ import { Button, Label, OrbitButton, Progress, Surface, Tactile } from '../../de
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts, radius, space } from '../../design-system/tokens';
 import { Auth } from '../../lib/AuthGate';
-import { canCheckIn, CHECK_IN_RADIUS_METERS, orderByProximity } from '../itinerary/proximity';
+import { canCheckIn, radiusLabel, orderByProximity } from '../itinerary/proximity';
 import { SpotDetails } from '../itinerary/SpotDetails';
 import { appearance } from '../shop/catalog';
 import { useWardrobe } from '../shop/WardrobeProvider';
@@ -31,14 +31,14 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
   const router = useRouter();
   const { logout } = useContext(Auth);
   const [panel, setPanel] = useState<Panel | null>(null);
-  const { player, wardrobe, equipItem, activeCity, location, countries: passportCountries } = useWardrobe();
+  const { player, wardrobe, equipItem, activeCity, location, radius, countries: passportCountries } = useWardrobe();
   const [debug, setDebug] = useState(false);
   const openCity = () => router.push({ pathname: '/roteiro-v2', params: { city: activeCity.id } });
   const { spots, visitedCount: visited } = activeCity;
   const [checkInName, setCheckInName] = useState<string | null>(null);
   const checkInSpot = spots.find(item => item.name === checkInName);
   function openCheckIn() {
-    const nearby = orderByProximity(spots, location).find(canCheckIn);
+    const nearby = orderByProximity(spots, location).find(spot => canCheckIn(spot, radius));
     if (nearby) setCheckInName(nearby.name);
     else setPanel('checkin');
   }
@@ -289,7 +289,7 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
             </>}
             {panel === 'city' && <Surface style={{ gap: space.md }}><Label variant="heading">{activeCity.name}, {activeCity.country}</Label><Label>{spots.length} lugares</Label><Button onPress={() => { close(); openCity(); }} icon="check">{`Explorar ${activeCity.name}`}</Button></Surface>}
             {panel === 'checkin' && <>
-              <Label style={styles.muted}>Nenhum novo lugar a menos de {CHECK_IN_RADIUS_METERS} m da localização simulada em {activeCity.name}.</Label>
+              <Label style={styles.muted}>Nenhum novo lugar {radiusLabel(radius)} da localização simulada em {activeCity.name}.</Label>
               <Button onPress={() => { close(); openCity(); }}>{`Explorar ${activeCity.name}`}</Button>
             </>}
           </ScrollView>

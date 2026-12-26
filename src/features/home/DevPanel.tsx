@@ -28,9 +28,10 @@ const sections = [
 type Section = typeof sections[number][0];
 
 export function DevPanel({ close }: { close: () => void }) {
-  const { activeCity: city, destinations, simulate, equipItem, location, player, wardrobe, source, switchSource, resetAccount, busy } = useWardrobe();
+  const { activeCity: city, destinations, simulate, equipItem, location, player, wardrobe, source, switchSource, resetAccount, busy, radius, setRadius } = useWardrobe();
   const router = useRouter();
   const nearest = orderByProximity(city.spots, location)[0];
+  const inRange = canCheckIn({ done: false, distanceMeters: nearest.distanceMeters }, radius);
   const [selected, setSelected] = useState(nearest.name);
   const [list, setList] = useState(false);
   const [section, setSection] = useState<Section | null>(null);
@@ -99,6 +100,12 @@ export function DevPanel({ close }: { close: () => void }) {
           {chip('Sistema de design', () => { close(); router.push('/design'); })}
         </>}
         {section === 'Localização' && <>
+          <Label variant="eyebrow">RAIO DE CHECK-IN</Label>
+          <View style={styles.row}>
+            {[CHECK_IN_RADIUS_METERS, 500, 1000, 3000, 5000].map(meters =>
+              chip(formatDistance(meters), () => setRadius(meters), radius === meters))}
+          </View>
+          <Label variant="small">Padrão: 150 m. Apenas nesta sessão de desenvolvimento.</Label>
           <Label variant="eyebrow">CIDADE</Label>
           <View style={styles.row}>{destinations.map(c => chip(c.name, () => move(c.id,
             (c.spots.find(s => !s.done) ?? c.spots[0]).name), c.id === city.id))}</View>
@@ -108,10 +115,10 @@ export function DevPanel({ close }: { close: () => void }) {
           <Label variant="eyebrow">DISTÂNCIA</Label>
           <View style={styles.row}>
             {chip('No lugar', () => move(city.id, spot.name), nearest.distanceMeters === 0)}
-            {chip('Fora do raio', () => move(city.id, spot.name, true), nearest.distanceMeters >= CHECK_IN_RADIUS_METERS)}
+            {chip('Fora do raio', () => move(city.id, spot.name, true), !inRange)}
           </View>
           <Label>Mais próximo: {nearest.name} · {formatDistance(nearest.distanceMeters)}</Label>
-          <Label style={styles.strong}>{canCheckIn(nearest) ? 'Check-in disponível na Home.' : nearest.distanceMeters >= CHECK_IN_RADIUS_METERS ? 'Fora do raio de check-in.' : 'Este lugar já foi visitado.'}</Label>
+          <Label style={styles.strong}>{canCheckIn(nearest, radius) ? 'Check-in disponível na Home.' : !inRange ? 'Fora do raio de check-in.' : 'Este lugar já foi visitado.'}</Label>
         </>}
         {source === 'account' && (section === 'Medalhas' || section === 'Nível e estrelas') && <>
           <Label>Com a sua conta, medalhas, XP e nível vêm do servidor e só mudam com check-ins de verdade.</Label>

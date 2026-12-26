@@ -1,3 +1,4 @@
+import { SpotGallery } from './SpotGallery';
 import { useRef, useState } from 'react';
 import { CheckInReward } from './CheckInReward';
 import { CHECK_IN_POINTS, useWardrobe } from '../shop/WardrobeProvider';
@@ -9,7 +10,7 @@ import { colors, fonts, radius, space, tones } from '../../design-system/tokens'
 import { LoadingOverlay } from '../../design-system/LoadingOverlay';
 
 import type { DemoSpot } from '../../types/spot';
-import { canCheckIn, CHECK_IN_RADIUS_METERS, distanceInMeters, formatDistance } from './proximity';
+import { canCheckIn, radiusLabel, distanceInMeters, formatDistance } from './proximity';
 
 const checkInDate = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Lisbon',
@@ -18,8 +19,9 @@ const checkInDate = new Intl.DateTimeFormat('pt-BR', {
 type Props = { cityId: string; spot: DemoSpot; city: string; country: string; flag: string; close: () => void };
 
 export function SpotDetails({ cityId, spot, city, country, flag, close }: Props) {
-  const { checkIn, destinations, location, activeCity, source } = useWardrobe();
+  const { checkIn, destinations, location, activeCity, source, radius, demoTravel } = useWardrobe();
   const [pending, setPending] = useState(false);
+  const beforeVisit = useRef(demoTravel);
   const busy = useRef(false);
   const [error, setError] = useState('');
   const alreadyVisited = useRef(spot.done).current;
@@ -27,12 +29,13 @@ export function SpotDetails({ cityId, spot, city, country, flag, close }: Props)
   const { bottom } = useSafeAreaInsets();
   const distanceMeters = distanceInMeters(location, spot.coordinates);
   const visitDate = spot.done && spot.checkedInAt ? checkInDate.format(new Date(spot.checkedInAt)) : null;
-  const ready = canCheckIn({ done: spot.done, distanceMeters });
+  const ready = canCheckIn({ done: spot.done, distanceMeters }, radius);
   const tone = spot.done ? tones.green : ready ? tones.violet : tones.peach;
   const status = spot.done ? 'Carimbo conquistado' : ready ? 'Você chegou!' : 'Fora do raio de check-in';
 
   async function register() {
     if (busy.current) return;
+    beforeVisit.current = demoTravel;
     busy.current = true;
     setPending(true);
     setError('');
@@ -54,7 +57,7 @@ export function SpotDetails({ cityId, spot, city, country, flag, close }: Props)
 
   return <Modal transparent animationType="fade" onRequestClose={close}>
     {!alreadyVisited && spot.done && destination ? (
-      <CheckInReward destination={destination} name={spot.name} close={close} />
+      <CheckInReward beforeVisit={beforeVisit.current} destination={destination} name={spot.name} close={close} />
     ) : <View style={styles.overlay}>
       <Pressable style={StyleSheet.absoluteFill} onPress={close} accessible={false} />
       <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: Math.max(bottom, space.lg) }]}>
@@ -69,6 +72,7 @@ export function SpotDetails({ cityId, spot, city, country, flag, close }: Props)
             <Label accessibilityRole="header" variant="title">{spot.name}</Label>
             <Label style={styles.muted}>{spot.detail}</Label>
           </View>
+          <SpotGallery key={cityId + spot.name} name={spot.name} />
           <View style={styles.chips}>
             <View style={[styles.chip, { backgroundColor: colors.lavender }]}>
               <Icon name="pin" size={17} color={colors.violetDark} />
@@ -94,7 +98,7 @@ export function SpotDetails({ cityId, spot, city, country, flag, close }: Props)
             </View>
             {!spot.done && <Label variant="small">{ready
               ? `Registre sua visita para ganhar um carimbo e ${CHECK_IN_POINTS} pontos${source === 'demo' ? ' nesta sessão de demonstração' : ''}.`
-              : `Para ganhar o carimbo, fique a menos de ${CHECK_IN_RADIUS_METERS} m deste lugar.`}</Label>}
+              : `Para ganhar o carimbo, fique ${radiusLabel(radius)} deste lugar.`}</Label>}
           </View>
           {!!error && <Label accessibilityLiveRegion="polite" style={[styles.bold, { color: colors.redInk }]}>{error}</Label>}
           <Label variant="small" style={styles.muted}>Distância em linha reta a partir da localização simulada em {activeCity.name}.</Label>

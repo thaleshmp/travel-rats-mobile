@@ -10,7 +10,7 @@ import type { Destination } from '../../demo/destinations';
 import { Button, Label } from '../../design-system/components';
 import { Icon } from '../../design-system/Icon';
 import { colors, fonts } from '../../design-system/tokens';
-import { appearance, catalog } from '../shop/catalog';
+import { appearance, catalog, travelUnlocks, type TravelProgress } from '../shop/catalog';
 import { CHECK_IN_POINTS, useWardrobe } from '../shop/WardrobeProvider';
 
 const confetti = Array.from({ length: 20 }, (_, i) => {
@@ -20,10 +20,10 @@ const confetti = Array.from({ length: 20 }, (_, i) => {
     color: ['#FFCA45', colors.violet, colors.progress, '#FF896D'][i % 4] };
 });
 
-type Props = { destination: Destination; name: string; close: () => void };
+type Props = { beforeVisit: TravelProgress; destination: Destination; name: string; close: () => void };
 
-export function CheckInReward({ destination, name, close }: Props) {
-  const { wardrobe, player } = useWardrobe();
+export function CheckInReward({ beforeVisit, destination, name, close }: Props) {
+  const { wardrobe, player, demoTravel } = useWardrobe();
   const reduced = useReducedMotion();
   const motion = useRef(new Animated.Value(reduced ? 1 : 0)).current;
   const [fraction, setFraction] = useState(reduced ? 1 : 0);
@@ -31,7 +31,8 @@ export function CheckInReward({ destination, name, close }: Props) {
   const { medal: unlocked, xp } = visitReward(visitedCount, spots.length);
   const previousLevel = player.level + Math.floor((player.xp - xp) / player.targetXp);
   const rewards = catalog.filter(item => item.level && item.level > previousLevel && item.level <= player.level);
-  const [stage, setStage] = useState<'visit' | 'medal' | 'level'>('visit');
+  const achievements = travelUnlocks(beforeVisit, demoTravel, wardrobe.owned);
+  const [stage, setStage] = useState<'visit' | 'medal' | 'achievement' | 'level'>('visit');
   const medal = stage === 'medal' ? unlocked : undefined;
   const levelUp = stage === 'level';
   const medalMotion = useRef(new Animated.Value(reduced ? 1 : 0)).current;
@@ -40,6 +41,7 @@ export function CheckInReward({ destination, name, close }: Props) {
 
   function advance() {
     if (stage === 'visit' && unlocked) setStage('medal');
+    else if ((stage === 'visit' || stage === 'medal') && achievements.length) setStage('achievement');
     else if (!levelUp && player.level > previousLevel) setStage('level');
     else close();
   }
@@ -65,7 +67,7 @@ export function CheckInReward({ destination, name, close }: Props) {
   }, [motion, reduced]);
 
   useEffect(() => {
-    if (stage === 'visit' || reduced) return;
+    if (stage === 'visit' || stage === 'achievement' || reduced) return;
     const animation = Animated.timing(reveal, { toValue: 1, duration: 1050, useNativeDriver: true });
     animation.start();
     return () => animation.stop();
@@ -75,6 +77,19 @@ export function CheckInReward({ destination, name, close }: Props) {
   const jump = motion.interpolate({ inputRange: [0, .18, .42, .65, 1], outputRange: [0, 0, -22, 0, 0] });
   const particles = stage === 'visit' ? motion : reveal;
   const burst = particles.interpolate({ inputRange: [.18, .8], outputRange: [0, 1], extrapolate: 'clamp' });
+
+  if (stage === 'achievement') {
+    return <ScrollView key="achievement" style={styles.overlay} contentContainerStyle={styles.center}>
+      <View accessibilityViewIsModal style={styles.card}>
+        <Label variant="heading" accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.text}>
+          {achievements.length === 1 ? 'Nova conquista!' : 'Novas conquistas!'}
+        </Label>
+        <Label style={styles.text}>{destination.name} · {visitedCount}/{spots.length} lugares</Label>
+        <UnlockCarousel items={achievements} />
+        <Button onPress={advance} icon="arrow">Continuar explorando</Button>
+      </View>
+    </ScrollView>;
+  }
 
   return <ScrollView style={styles.overlay} contentContainerStyle={styles.center}>
     <View accessibilityViewIsModal style={styles.card}>

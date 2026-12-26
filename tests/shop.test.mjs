@@ -94,3 +94,19 @@ test('sneakers can be tried, bought, worn and swapped back', () => {
   assert.equal(appearance(wearing).shoes, pair.color);
   assert.deepEqual(appearance(equip(wearing, 'shoes-grape')), appearance(initialWardrobe));
 });
+
+test('finishing Porto announces city and country unlocks once, without granting them', async () => {
+  const { travelUnlocks } = await import('../src/features/shop/catalog.ts');
+  const before = {
+    'city:Porto': { visited: true, completed: 11, total: 12 },
+    'country:Portugal': { visited: true, completed: 1, total: 2 },
+  };
+  const after = {
+    'city:Porto': { visited: true, completed: 12, total: 12 },
+    'country:Portugal': { visited: true, completed: 2, total: 2 },
+  };
+  const owned = [...initialWardrobe.owned, 'goldbag'];
+  assert.deepEqual(travelUnlocks(before, after, owned).map(i => i.id), ['porto-flag', 'portugal-flag']);
+  assert.deepEqual(travelUnlocks(after, after, owned), []);
+  assert.ok(!owned.includes('porto-flag'));
+});

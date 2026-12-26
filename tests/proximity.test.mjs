@@ -51,3 +51,13 @@ test('a visit is recorded once and only for an unvisited nearby spot', () => {
   assert.equal(spots[0].done, false);
   assert.equal(registerVisit(updated, 'Santa Luzia', here, 'later'), updated);
 });
+
+test('dev radius expands eligibility and demo registration without revisiting', async () => {
+  const { canCheckIn } = await import('../src/features/itinerary/proximity.ts');
+  const spot = { name: 'Porto', done: false, distanceMeters: 2999, coordinates: { latitude: 0.026, longitude: 0 } };
+  assert.equal(canCheckIn(spot), false);
+  assert.equal(canCheckIn(spot, 3000), true);
+  assert.equal(canCheckIn({ ...spot, done: true }, 3000), false);
+  assert.equal(canCheckIn({ ...spot, distanceMeters: 3001 }, 3000), false);
+  assert.equal(registerVisit([spot], spot.name, { latitude: 0, longitude: 0 }, 'now', 3000)[0].done, true);
+});

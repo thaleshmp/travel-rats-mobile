@@ -4,7 +4,7 @@ import { destinations as initialDestinations, spotId, type Destination } from '.
 import { CHECK_IN_XP, visitReward } from '../itinerary/progression';
 import { player, mockUserLocation } from '../../demo/travel';
 import { passportCountries } from '../passport/demo';
-import { CHECK_IN_RADIUS_METERS, registerVisit } from '../itinerary/proximity';
+import { CHECK_IN_RADIUS_METERS, radiusLabel, registerVisit } from '../itinerary/proximity';
 import { catalog, acquire, equip, initialWardrobe, TravelProgress, Wardrobe } from './catalog';
 import { Auth } from '../../lib/AuthGate';
 import { createApi, type CheckInResult, type Me } from '../../lib/api';
@@ -28,6 +28,8 @@ export type Simulation =
   | { type: 'xp' | 'stars' | 'almost' | 'reset' }
   | { type: 'clear' };
 type Demo = Session & {
+  radius: number;
+  setRadius: (meters: number) => void;
   activeCity: Destination;
   simulate: (action: Simulation) => void;
   demoTravel: TravelProgress;
@@ -109,7 +111,7 @@ function grant(current: Session, xp: number, stars: number) {
   };
 }
 
-function simulateState(current: Session, action: Simulation, now: string): Session {
+function simulateState(current: Session, action: Simulation, now: string, radius: number): Session {
   switch (action.type) {
     case 'reset': return initial;
     case 'xp': return grant(current, 100, 0);
@@ -125,7 +127,7 @@ function simulateState(current: Session, action: Simulation, now: string): Sessi
       const spot = city?.spots.find(s => s.name === action.spot);
       if (!city || !spot) return current;
       const location = { ...spot.coordinates };
-      if (action.far) location.latitude = Math.max(...city.spots.map(s => s.coordinates.latitude)) + .005;
+      if (action.far) location.latitude = Math.max(...city.spots.map(s => s.coordinates.latitude)) + (radius + 200) / 110000;
       return { ...current, cityId: city.id, location };
     }
     case 'visits':
@@ -146,9 +148,9 @@ function simulateState(current: Session, action: Simulation, now: string): Sessi
   }
 }
 
-function failureMessage(result: Extract<CheckInResult, { ok: false }>) {
+function failureMessage(radius: number, result: Extract<CheckInResult, { ok: false }>) {
   switch (result.reason) {
-    case 'too_far': return `Você está a ${Math.round(result.distanceMeters ?? 0)} m. Chegue a menos de ${CHECK_IN_RADIUS_METERS} m.`;
+    case 'too_far': return `Você está a ${Math.round(result.distanceMeters ?? 0)} m. Chegue ${radiusLabel(radius)}.`;
     case 'already_checked_in': return 'Você já fez check-in neste lugar.';
     case 'spot_not_found': return 'Este lugar ainda não existe no servidor.';
     default: return 'Localização inválida. Tente novamente.';
@@ -163,6 +165,7 @@ export function WardrobeProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const latest = useRef(session);
   latest.current = session;
+  const [radius, setRadius] = useState(CHECK_IN_RADIUS_METERS);
   const [pending, setPending] = useState(0);
 
   /** Counts running requests so the app can show a loading overlay. */
@@ -198,7 +201,8 @@ export function WardrobeProvider({ children }: { children: ReactNode }) {
   function simulate(action: Simulation) {
     if (!__DEV__ || (latest.current.source === 'account' && demoOnly.has(action.type))) return;
     const now = new Date().toISOString();
-    setSession(current => simulateState(current, action, now));
+    if (action.type === 'reset') setRadius(CHECK_IN_RADIUS_METERS);
+    setSession(current => simulateState(current, action, now, radius));
   }
 
   async function checkIn(cityId: string, name: string): Promise<CheckInOutcome> {
@@ -208,7 +212,7 @@ export function WardrobeProvider({ children }: { children: ReactNode }) {
       setSession(state => {
         const city = state.destinations.find(item => item.id === cityId);
         if (!city) return state;
-        const spots = registerVisit(city.spots, name, state.location, now);
+        const spots = registerVisit(city.spots, name, state.location, now, radius);
         if (spots === city.spots) return state;
         const visitedCount = city.visitedCount + 1;
         const updated = {
@@ -223,13 +227,15 @@ export function WardrobeProvider({ children }: { children: ReactNode }) {
     }
     try {
       const { latitude, longitude } = current.location;
-      const result = await track(api.checkIn(token.current, { spotId: spotId(cityId, name), latitude, longitude }));
+      const result = await track(api.checkIn(token.current, { spotId: spotId(cityId, name), latitude, longitude,
+        devRadiusMeters: __DEV__ && radius !== CHECK_IN_RADIUS_METERS ? radius : undefined,
+      }));
       if (result.ok) {
         setSession(state => applyCheckIn(state, cityId, name, result));
         return { ok: true };
       }
       if (result.reason === 'already_checked_in') void loadAccount();
-      return { ok: false, message: failureMessage(result) };
+      return { ok: false, message: failureMessage(radius, result) };
     } catch {
       return { ok: false, message: 'Não foi possível conectar à API. Tente novamente.' };
     }
@@ -262,7 +268,7 @@ export function WardrobeProvider({ children }: { children: ReactNode }) {
     ...country, cities: country.cities.map(city => session.destinations.find(item => item.id === city.id) ?? city),
   }));
   return <Context.Provider value={{
-    ...session, simulate, activeCity: session.destinations.find(c => c.id === session.cityId)!, countries, checkIn,
+    ...session, radius, setRadius: meters => { if (__DEV__) setRadius(meters); }, simulate, activeCity: session.destinations.find(c => c.id === session.cityId)!, countries, checkIn,
     demoTravel: travelProgress(session.destinations), switchSource, resetAccount, busy: pending > 0,
     acquireItem: id => setSession(s => ({ ...s, wardrobe: acquire(s.wardrobe, id, travelProgress(s.destinations), s.player.level) })),
     equipItem: id => setSession(s => ({ ...s, wardrobe: equip(s.wardrobe, id) })),

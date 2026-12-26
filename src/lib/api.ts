@@ -78,7 +78,7 @@ export function createApi(baseUrl = process.env.EXPO_PUBLIC_API_URL, request = f
     },
 
     /** The server validates the distance and computes every reward. */
-    async checkIn(token: string, visit: { spotId: string; latitude: number; longitude: number }): Promise<CheckInResult> {
+    async checkIn(token: string, visit: { spotId: string; latitude: number; longitude: number; devRadiusMeters?: number }): Promise<CheckInResult> {
       const response = await call('POST', '/api/checkins', token, visit);
       const body: unknown = await response.json().catch(() => null);
       if (response.status === 201 && isRecord(body) && body.ok === true && isProfile(body.profile)

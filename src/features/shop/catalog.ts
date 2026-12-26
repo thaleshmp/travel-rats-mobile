@@ -84,3 +84,10 @@ export function rarity({ rule, level }: Gear) {
   if (rule.scope === 'country') return rule.target === 100 ? 'Lendário' : 'Épico';
   return rule.target === 100 ? 'Épico' : 'Raro';
 }
+
+/** Only milestones crossed by this visit. Show the city before wider country rewards. */
+export function travelUnlocks(before: TravelProgress, after: TravelProgress, owned: string[]) {
+  return catalog.filter(item => item.rule && !owned.includes(item.id)
+    && !isUnlocked(item, before) && isUnlocked(item, after))
+    .sort((a, b) => Number(a.rule?.scope === 'country') - Number(b.rule?.scope === 'country'));
+}

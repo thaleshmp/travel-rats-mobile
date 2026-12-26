@@ -21,15 +21,19 @@ export function formatDistance(meters: number) {
 
 export const CHECK_IN_RADIUS_METERS = 150;
 
-export function canCheckIn(spot: { done: boolean; distanceMeters: number }) {
+export function radiusLabel(radius: number) {
+  return (radius === CHECK_IN_RADIUS_METERS ? 'a menos de ' : 'a até ') + formatDistance(radius);
+}
+
+export function canCheckIn(spot: { done: boolean; distanceMeters: number }, radius = CHECK_IN_RADIUS_METERS) {
   return !spot.done && Number.isFinite(spot.distanceMeters)
-    && spot.distanceMeters >= 0 && spot.distanceMeters < CHECK_IN_RADIUS_METERS;
+    && spot.distanceMeters >= 0 && (radius === CHECK_IN_RADIUS_METERS ? spot.distanceMeters < radius : spot.distanceMeters <= radius);
 }
 
 export function registerVisit<T extends { name: string; done: boolean; coordinates: Coordinates }>(
-  spots: T[], name: string, location: Coordinates, checkedInAt: string,
+  spots: T[], name: string, location: Coordinates, checkedInAt: string, radius = CHECK_IN_RADIUS_METERS,
 ): T[] {
   const spot = spots.find(item => item.name === name);
-  if (!spot || !canCheckIn({ done: spot.done, distanceMeters: distanceInMeters(location, spot.coordinates) })) return spots;
+  if (!spot || !canCheckIn({ done: spot.done, distanceMeters: distanceInMeters(location, spot.coordinates) }, radius)) return spots;
   return spots.map(item => item === spot ? { ...item, done: true, checkedInAt } : item);
 }
