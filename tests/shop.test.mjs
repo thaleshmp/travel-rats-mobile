@@ -60,3 +60,37 @@ test('milestone reward is free, claimable once, and can be equipped', () => {
   assert.equal(acquire(claimed, 'portugal', travel), claimed);
   assert.equal(appearance(equip(claimed, 'portugal')).shirt, item('portugal').color);
 });
+
+test('level rewards need manual redemption and never auto-equip', () => {
+  assert.equal(acquire(initialWardrobe, 'berry', {}, 7), initialWardrobe);
+  const next = acquire(initialWardrobe, 'berry', {}, 8);
+  assert.ok(next.owned.includes('berry'));
+  assert.deepEqual(next.equipped, initialWardrobe.equipped);
+  assert.equal(next.balance, initialWardrobe.balance);
+  assert.equal(acquire(next, 'berry', {}, 8), next);
+});
+
+test('rarity follows milestones, not price', async () => {
+  const { rarity } = await import('../src/features/shop/catalog.ts');
+  assert.deepEqual(['skybag','portugal','lisbon','paris','goldbag'].map(id => rarity(item(id))),
+    ['Comum','Comum','Raro','Épico','Lendário']);
+});
+
+test('Porto flag needs the last city spot and a manual claim', () => {
+  const travel = { 'city:Porto': { visited: true, completed: 3, total: 4 } };
+  assert.equal(isUnlocked(item('porto-flag'), travel), false);
+  travel['city:Porto'].completed++;
+  const claimed = acquire(initialWardrobe, 'porto-flag', travel);
+  assert.equal(appearance(claimed).flag, null);
+  assert.equal(appearance(equip(claimed, 'porto-flag')).flag, 'porto-flag');
+  assert.equal(claimed.balance, initialWardrobe.balance);
+});
+
+test('sneakers can be tried, bought, worn and swapped back', () => {
+  const pair = item('shoes-blue');
+  assert.equal(appearance(initialWardrobe, pair).shoes, pair.color);
+  const bought = acquire(initialWardrobe, pair.id, {});
+  const wearing = equip(bought, pair.id);
+  assert.equal(appearance(wearing).shoes, pair.color);
+  assert.deepEqual(appearance(equip(wearing, 'shoes-grape')), appearance(initialWardrobe));
+});

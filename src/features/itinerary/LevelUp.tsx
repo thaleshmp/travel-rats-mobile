@@ -52,7 +52,7 @@ export function UnlockCarousel({ items }: { items: Gear[] }) {
       onScroll={e => setPage(Math.max(0, Math.min(items.length - 1, Math.round(e.nativeEvent.contentOffset.x / width))))}
       scrollEventThrottle={32}>
       {items.map(item => <View key={item.id} style={[styles.item, { width }]} accessible
-        accessibilityLabel={item.name + ', desbloqueado em Meus itens'}>
+        accessibilityLabel={item.name + ', disponível para resgate na Loja'}>
         {item.category === 'background' ? <Backdrop id={item.id} size={94} /> : <GearArt item={item} size={94} />}
         <Label style={styles.name}>{item.name}</Label>
       </View>)}
@@ -62,7 +62,7 @@ export function UnlockCarousel({ items }: { items: Gear[] }) {
       <View style={styles.dots}>{items.map((item, index) =>
         <View key={item.id} style={[styles.dot, index === page && styles.active]} />)}</View>
     </>}
-    <Label variant="small" style={styles.footer}>Loja → Meus itens</Label>
+    <Label variant="small" style={styles.footer}>Resgate na Loja</Label>
   </View>;
 }
 

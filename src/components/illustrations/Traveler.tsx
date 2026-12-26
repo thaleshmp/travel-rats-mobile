@@ -1,5 +1,5 @@
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
-import { Headwear, PortugalFlagArt } from './Wearables';
+import { Headwear, FlagArt, Sneaker } from './Wearables';
 import { Appearance } from '../../features/shop/catalog';
 /** Original geometric traveler; vector artwork scales without image assets. */
 export type Species = 'rat' | 'hamster' | 'bunny' | 'cat';
@@ -19,7 +19,7 @@ export function Traveler({ size = 220, ...props }: TravelerProps & { size?: numb
   </Svg>;
 }
 
-export function TravelerArt({ species = 'rat', eyesClosed = false, shirt = '#7950D5', backpack = '#DB943A', hat = { style: 'cap', color: '#83BE52' }, flag = null }: TravelerProps) {
+export function TravelerArt({ species = 'rat', eyesClosed = false, shirt = '#7950D5', backpack = '#DB943A', hat = { style: 'cap', color: '#83BE52' }, shoes = '#7950D5', flag = null }: TravelerProps) {
   const c = furs[species];
   return <G>
     <Ellipse cx={111} cy={242} rx={67} ry={12} fill="#DDD3EA" opacity={0.6} />
@@ -28,8 +28,9 @@ export function TravelerArt({ species = 'rat', eyesClosed = false, shirt = '#795
     {species === 'bunny' && <Circle cx={150} cy={207} r={15} fill="#FFFFFF" stroke={c.fur} strokeWidth={3} />}
     <Rect x={139} y={130} width={37} height={71} rx={16} fill={backpack} />
     <Rect x={151} y={145} width={27} height={33} rx={10} fill={backpack} stroke="white" strokeOpacity={0.25} strokeWidth={3} />
-    <Path d="m82 202-8 30m59-31 9 31" stroke="#514263" strokeWidth={22} strokeLinecap="round" />
-    <Path d="M60 235h27m44 0h26" stroke="#7950D5" strokeWidth={18} strokeLinecap="round" />
+    <Path d="M71 199H94L83 234H65Z M121 199H144L151 234H133Z" fill="#514263" />
+    <G transform="translate(41 223)"><Sneaker color={shoes} /></G>
+    <G transform="translate(175 223) scale(-1 1)"><Sneaker color={shoes} /></G>
     <Path d="M68 145c-9 5-17 21-19 36M145 143c15-3 23-18 28-31" stroke={c.fur} strokeWidth={20} strokeLinecap="round" />
     <Circle cx={176} cy={105} r={12} fill={c.fur} />
     <Path d="M73 139q34-16 69 0l12 62q-43 25-89 0Z" fill={shirt} />
@@ -49,8 +50,8 @@ export function TravelerArt({ species = 'rat', eyesClosed = false, shirt = '#795
     <Path d="M102 119q9-8 18 0-9 17-18 0" fill={c.nose} />
     <G stroke={c.whisker} strokeWidth={3} strokeLinecap="round"><Path d="m58 116-16-4m16 12-17 3m121-11 15-5m-15 14 17 2" /></G>
     <Headwear style={hat.style} color={hat.color} />
-    {flag === 'portugal-flag' && <G transform="translate(173.4 64.7) scale(.65)">
-      <PortugalFlagArt />
+    {flag && <G transform="translate(173.4 64.7) scale(.65)">
+      <FlagArt id={flag} />
       <Circle cx={7} cy={62} r={7} fill={c.fur} />
     </G>}
   </G>;

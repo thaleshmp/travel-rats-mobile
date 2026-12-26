@@ -62,9 +62,6 @@ const initial: Session = {
   source: 'demo', cityId: 'lisboa', location: mockUserLocation, player, wardrobe: initialWardrobe, destinations: initialDestinations,
 };
 
-const withLevelItems = (owned: string[], level: number) =>
-  [...owned, ...catalog.filter(item => item.level && item.level <= level && !owned.includes(item.id)).map(item => item.id)];
-
 /** Rebuilds the session from the server: the catalog stays local, visits and rewards come from the account. */
 function fromAccount(me: Me, current: Session): Session {
   const visits = new Map(me.checkins.map(visit => [visit.spotId, visit.checkedInAt]));
@@ -80,7 +77,7 @@ function fromAccount(me: Me, current: Session): Session {
   const { name, level, xp, targetXp, stars } = me.profile;
   return {
     source: 'account', cityId: current.cityId, location: current.location, player: { name, level, xp, targetXp },
-    wardrobe: { ...initialWardrobe, balance: stars, owned: withLevelItems(initialWardrobe.owned, level) },
+    wardrobe: { ...initialWardrobe, balance: stars },
     destinations,
   };
 }
@@ -91,8 +88,7 @@ function applyCheckIn(current: Session, cityId: string, name: string, result: Ex
     ...current,
     player: { name: playerName, level, xp, targetXp },
     // Shop purchases are still local, so add the reward instead of replacing the balance.
-    wardrobe: { ...current.wardrobe, balance: current.wardrobe.balance + result.starsEarned,
-      owned: withLevelItems(current.wardrobe.owned, level) },
+    wardrobe: { ...current.wardrobe, balance: current.wardrobe.balance + result.starsEarned },
     destinations: current.destinations.map(city => {
       if (city.id !== cityId) return city;
       const spots = city.spots.map(spot => spot.name === name ? { ...spot, done: true, checkedInAt: result.checkedInAt } : spot);
@@ -109,7 +105,7 @@ function grant(current: Session, xp: number, stars: number) {
   return {
     ...current,
     player: { ...current.player, level, xp: total % current.player.targetXp },
-    wardrobe: { ...current.wardrobe, balance: current.wardrobe.balance + stars, owned: withLevelItems(current.wardrobe.owned, level) },
+    wardrobe: { ...current.wardrobe, balance: current.wardrobe.balance + stars },
   };
 }
 
@@ -268,7 +264,7 @@ export function WardrobeProvider({ children }: { children: ReactNode }) {
   return <Context.Provider value={{
     ...session, simulate, activeCity: session.destinations.find(c => c.id === session.cityId)!, countries, checkIn,
     demoTravel: travelProgress(session.destinations), switchSource, resetAccount, busy: pending > 0,
-    acquireItem: id => setSession(s => ({ ...s, wardrobe: acquire(s.wardrobe, id, travelProgress(s.destinations)) })),
+    acquireItem: id => setSession(s => ({ ...s, wardrobe: acquire(s.wardrobe, id, travelProgress(s.destinations), s.player.level) })),
     equipItem: id => setSession(s => ({ ...s, wardrobe: equip(s.wardrobe, id) })),
   }}>
     <View style={{ flex: 1 }}>

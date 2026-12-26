@@ -145,7 +145,7 @@ export function DevPanel({ close }: { close: () => void }) {
           </View>
         </>}
         {section === 'Itens e fundos' && <>
-          <Label>Desbloquear adiciona o item à Loja → Meus itens, sem gastar estrelas nem exigir o nível indicado. Equipar muda o visual na Home.</Label>
+          <Label>Desbloquear adiciona o item ao Guarda-roupa, sem gastar estrelas nem exigir o nível indicado. Equipar muda o visual na Home.</Label>
           {catalog.map(item => {
             const owned = wardrobe.owned.includes(item.id);
             const equipped = wardrobe.equipped[item.category] === item.id;
@@ -154,7 +154,7 @@ export function DevPanel({ close }: { close: () => void }) {
               <View style={{ flex: 1, gap: 5 }}>
                 <Label style={styles.strong}>{item.name}</Label>
                 <Label variant="small" accessibilityLiveRegion="polite" style={{ color: equipped ? colors.greenInk : colors.ink }}>
-                  {equipped ? '✓ Equipado na Home' : owned ? 'Em Meus itens' : 'Ainda não adquirido'}
+                  {equipped ? '✓ Equipado na Home' : owned ? 'No Guarda-roupa' : 'Ainda não adquirido'}
                 </Label>
                 {!equipped && <Tactile accessibilityLabel={(owned ? 'Equipar ' : 'Desbloquear ') + item.name}
                   style={styles.chip} onPress={() => owned ? equipItem(item.id) : simulate({ type: 'unlock', id: item.id })}>

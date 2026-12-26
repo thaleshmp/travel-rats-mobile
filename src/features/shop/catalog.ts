@@ -1,6 +1,6 @@
 export type HatStyle = 'cap' | 'beret' | 'explorer';
-export type GearCategory = 'shirt' | 'hat' | 'backpack' | 'flag' | 'background';
-export type Appearance = { shirt: string; backpack: string; hat: { style: HatStyle; color: string }; flag: string | null };
+export type GearCategory = 'shoes' | 'shirt' | 'hat' | 'backpack' | 'flag' | 'background';
+export type Appearance = { shoes: string; shirt: string; backpack: string; hat: { style: HatStyle; color: string }; flag: string | null };
 export type Milestone = { scope: 'city' | 'country'; place: string; kind: 'visit' | 'progress'; target: number };
 export type Gear = { id: string; name: string; category: GearCategory; color: string; hatStyle?: HatStyle; price: number; level?: number; rule?: Milestone; description: string };
 export type TravelProgress = Record<string, { visited: boolean; completed: number; total: number }>;
@@ -24,6 +24,10 @@ export const catalog: Gear[] = [
   { id: 'france', name: 'Camiseta bonjour', category: 'shirt', color: '#426AA6', price: 0, rule: { scope: 'city', place: 'Paris', kind: 'visit', target: 1 }, description: 'Seu primeiro encontro com a Cidade Luz.' },
   { id: 'explorer', name: 'Chapéu explorador', category: 'hat', color: '#C19A68', hatStyle: 'explorer', price: 0, rule: { scope: 'country', place: 'Portugal', kind: 'progress', target: 50 }, description: 'Metade das cidades do catálogo de Portugal concluídas.' },
   { id: 'goldbag', name: 'Mochila de ouro', category: 'backpack', color: '#CBA02F', price: 0, rule: { scope: 'country', place: 'Portugal', kind: 'progress', target: 100 }, description: 'Todas as cidades do catálogo de Portugal. Uma conquista de ouro.' },
+  { id: 'shoes-grape', name: 'Tênis uva', category: 'shoes', color: '#7950D5', price: 0, description: 'Seu primeiro par para explorar o mundo.' },
+  { id: 'shoes-blue', name: 'Tênis Douro', category: 'shoes', color: '#155BCB', price: 150, description: 'Azul como os azulejos de São Bento.' },
+  { id: 'shoes-coral', name: 'Tênis coral', category: 'shoes', color: '#E65446', price: 150, description: 'Um toque de cor a cada passo.' },
+  { id: 'porto-flag', name: 'Bandeirinha do Porto', category: 'flag', color: '#155BCB', price: 0, rule: { scope: 'city', place: 'Porto', kind: 'progress', target: 100 }, description: 'Do Bolhão à Ribeira, você completou o Porto!' },
   { id: 'portugal-flag', name: 'Bandeirinha de Portugal', category: 'flag', color: '#046A38', price: 0, rule: { scope: 'country', place: 'Portugal', kind: 'progress', target: 100 }, description: 'Complete todas as cidades de Portugal e leve a bandeirinha na mão.' },
 ];
 export function ruleProgress(rule: Milestone, travel: TravelProgress) {
@@ -45,10 +49,10 @@ export function requirement(item: Gear) {
   return rule.target === 100 ? `Complete ${rule.place}` : `Complete ${rule.target}% de ${rule.place}`;
 }
 export type Wardrobe = { balance: number; owned: string[]; equipped: Record<Exclude<Gear['category'], 'flag'>, string> & Partial<Record<'flag', string>> };
-export const initialWardrobe: Wardrobe = { balance: 400, owned: ['cap', 'uva', 'forest', 'terra', 'bag', 'classic'], equipped: { background: 'classic', hat: 'cap', shirt: 'uva', backpack: 'bag' } };
-export function acquire(state: Wardrobe, id: string, travel: TravelProgress): Wardrobe {
+export const initialWardrobe: Wardrobe = { balance: 400, owned: ['shoes-grape', 'cap', 'uva', 'forest', 'terra', 'bag', 'classic'], equipped: { shoes: 'shoes-grape', background: 'classic', hat: 'cap', shirt: 'uva', backpack: 'bag' } };
+export function acquire(state: Wardrobe, id: string, travel: TravelProgress, level = 0): Wardrobe {
   const item = catalog.find((gear) => gear.id === id);
-  if (!item || !isUnlocked(item, travel) || state.owned.includes(id) || state.balance < item.price) return state;
+  if (!item || !isUnlocked(item, travel, level) || state.owned.includes(id) || state.balance < item.price) return state;
   return { ...state, balance: state.balance - item.price, owned: [...state.owned, id] };
 }
 export function equip(state: Wardrobe, id: string): Wardrobe {
@@ -66,9 +70,17 @@ export function appearance(state: Wardrobe, preview?: Gear): Appearance {
   const backpack = itemFor('backpack')!;
   const flag = itemFor('flag');
   return {
+    shoes: itemFor('shoes')!.color,
     shirt: shirt.color,
     backpack: backpack.color,
     hat: { style: hat.hatStyle!, color: hat.color },
     flag: flag?.id ?? null,
   };
+}
+
+export function rarity({ rule, level }: Gear) {
+  if (level) return level >= 10 ? 'Lendário' : level >= 9 ? 'Épico' : 'Raro';
+  if (!rule || rule.kind === 'visit') return 'Comum';
+  if (rule.scope === 'country') return rule.target === 100 ? 'Lendário' : 'Épico';
+  return rule.target === 100 ? 'Épico' : 'Raro';
 }
