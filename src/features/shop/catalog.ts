@@ -27,6 +27,7 @@ export const catalog: Gear[] = [
   { id: 'shoes-grape', name: 'Tênis uva', category: 'shoes', color: '#7950D5', price: 0, description: 'Seu primeiro par para explorar o mundo.' },
   { id: 'shoes-blue', name: 'Tênis Douro', category: 'shoes', color: '#155BCB', price: 150, description: 'Azul como os azulejos de São Bento.' },
   { id: 'shoes-coral', name: 'Tênis coral', category: 'shoes', color: '#E65446', price: 150, description: 'Um toque de cor a cada passo.' },
+  { id: 'porto-background', name: 'Fundo Ribeira do Porto', category: 'background', color: '#81D4DE', price: 0, rule: { scope: 'city', place: 'Porto', kind: 'progress', target: 50 }, description: 'O casario da Ribeira e a Ponte Luís I refletidos no Douro.' },
   { id: 'porto-flag', name: 'Bandeirinha do Porto', category: 'flag', color: '#155BCB', price: 0, rule: { scope: 'city', place: 'Porto', kind: 'progress', target: 100 }, description: 'Do Bolhão à Ribeira, você completou o Porto!' },
   { id: 'portugal-flag', name: 'Bandeirinha de Portugal', category: 'flag', color: '#046A38', price: 0, rule: { scope: 'country', place: 'Portugal', kind: 'progress', target: 100 }, description: 'Complete todas as cidades de Portugal e leve a bandeirinha na mão.' },
 ];

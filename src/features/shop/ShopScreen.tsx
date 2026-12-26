@@ -1,7 +1,7 @@
 import { PageHeader } from '../../design-system/PageHeader';
 import { AvatarScene, Backdrop } from '../../components/illustrations/Backdrop';
-import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Traveler } from '../../components/illustrations/Traveler';
 import { GearArt } from '../../components/illustrations/Wearables';
@@ -18,30 +18,10 @@ function Rarity({ item }: { item: Gear }) {
   return <Label variant="small" style={{ color: inks[name], fontFamily: fonts.bold }}>◆ {name}</Label>;
 }
 
-function JumpingTraveler({ wardrobe }: { wardrobe: Wardrobe }) {
-  const y = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    let active = true;
-    const move = (toValue: number, duration: number, easing: (t: number) => number) =>
-      Animated.timing(y, { toValue, duration, easing, useNativeDriver: true });
-    const jump = Animated.sequence([
-      move(5, 95, Easing.in(Easing.quad)),
-      move(-32, 235, Easing.out(Easing.quad)),
-      move(0, 235, Easing.in(Easing.quad)),
-      move(-6, 95, Easing.out(Easing.quad)),
-      move(0, 95, Easing.in(Easing.quad)),
-    ]);
-    AccessibilityInfo.isReduceMotionEnabled().then(reduced => {
-      if (active && !reduced) jump.start();
-    }).catch(() => {});
-    return () => { active = false; jump.stop(); };
-  }, [y]);
-
+function EquippedTraveler({ wardrobe }: { wardrobe: Wardrobe }) {
   return <View style={styles.stage}>
     <AvatarScene id={wardrobe.equipped.background} size={172}>
-      <Animated.View style={{ transform: [{ translateY: y }] }}>
-        <Traveler size={172} {...appearance(wardrobe)} />
-      </Animated.View>
+      <Traveler size={172} {...appearance(wardrobe)} />
     </AvatarScene>
   </View>;
 }
@@ -111,7 +91,7 @@ export default function ShopScreen() {
           <View accessibilityViewIsModal style={styles.celebration}>
             <ScrollView contentContainerStyle={styles.celebrationContent}>
               <Label variant="eyebrow" style={{ color: colors.violetDark }}>ITEM EQUIPADO!</Label>
-              <JumpingTraveler wardrobe={wardrobe} />
+              <EquippedTraveler wardrobe={wardrobe} />
               <Label variant="heading" accessibilityLiveRegion="polite" style={styles.center}>{selected.name}</Label>
               <Rarity item={selected} />
               <Tactile onPress={close} style={[styles.primary, { alignSelf: 'stretch' }]}>
@@ -146,7 +126,7 @@ const styles = StyleSheet.create({
   page: { padding: space.xl, paddingTop: space.sm, width: '100%', maxWidth: 480, alignSelf: 'center' }, center: { textAlign: 'center' }, muted: { color: colors.muted },
   celebration: { width: '90%', maxWidth: 350, maxHeight: '90%', backgroundColor: colors.canvas, borderRadius: radius.lg, overflow: 'hidden' },
   celebrationContent: { alignItems: 'center', padding: space.xl, gap: space.md },
-  stage: { backgroundColor: colors.lavender, width: 184, height: 184, marginTop: 22, borderRadius: 92, alignItems: 'center', justifyContent: 'center' },
+  stage: { backgroundColor: colors.lavender, width: 184, height: 184, borderRadius: 92, alignItems: 'center', justifyContent: 'center' },
   tip: { marginBottom: space.lg, backgroundColor: colors.gold, borderColor: colors.goldEdge, padding: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.md },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginHorizontal: space.xl, marginVertical: space.md }, filter: { flexBasis: 0, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: space.md, paddingVertical: space.sm, flexGrow: 1 }, filterSelected: { borderColor: colors.violetEdge, backgroundColor: colors.lavender },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.sm },

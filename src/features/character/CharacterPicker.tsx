@@ -16,6 +16,10 @@ const characters: { species: Species; name: string; tagline: string; tint: strin
   { species: 'hamster', name: 'Hamster', tagline: 'Pequeno e incansável', tint: colors.peach, ink: colors.peachInk },
   { species: 'bunny', name: 'Coelhinha', tagline: 'Sempre um pulo à frente', tint: '#FBE6EE', ink: '#A9476B' },
   { species: 'cat', name: 'Gatinho', tagline: 'Explorador dos telhados', tint: colors.gold, ink: colors.goldInk },
+  { species: 'gator', name: 'Jacarezinho', tagline: 'De rio em rio pelo mundo', tint: '#D9F6EB', ink: '#216452' },
+  { species: 'kangaroo', name: 'Canguru', tagline: 'O mundo cabe na minha bolsa', tint: '#FFE7D6', ink: '#914928' },
+  { species: 'capybara', name: 'Capivara', tagline: 'Sem pressa, sempre em frente', tint: '#DDF3E6', ink: '#32644C' },
+  { species: 'rhino', name: 'Rinoceronte', tagline: 'Abrindo trilhas pelo mundo', tint: '#F3E8FF', ink: '#59427C' },
 ];
 
 export default function CharacterPicker({ onBack }: { onBack?: () => void }) {

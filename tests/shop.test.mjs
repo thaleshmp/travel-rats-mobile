@@ -110,3 +110,15 @@ test('finishing Porto announces city and country unlocks once, without granting 
   assert.deepEqual(travelUnlocks(after, after, owned), []);
   assert.ok(!owned.includes('porto-flag'));
 });
+
+test('Porto backdrop unlocks halfway, requires redemption and keeps the flag for completion', async () => {
+  const { travelUnlocks } = await import('../src/features/shop/catalog.ts');
+  const progress = completed => ({ 'city:Porto': { visited: true, completed, total: 10 } });
+  const id = 'porto-background';
+  assert.deepEqual(travelUnlocks(progress(4), progress(5), initialWardrobe.owned).map(i => i.id), [id]);
+  assert.equal(equip(initialWardrobe, id), initialWardrobe);
+  const claimed = acquire(initialWardrobe, id, progress(5));
+  assert.equal(claimed.balance, initialWardrobe.balance);
+  assert.equal(claimed.equipped.background, 'classic');
+  assert.equal(equip(claimed, id).equipped.background, id);
+});

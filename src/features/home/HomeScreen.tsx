@@ -157,7 +157,8 @@ export default function HomeScreen({ version = 'v2' }: { version?: 'v1' | 'v2' }
         </View>}
         <View style={styles.character}>
           {compact && <View style={styles.bubble}><Label variant="small" style={{ fontFamily: fonts.bold }}>Partiu explorar?</Label><View style={styles.bubbleTip} /></View>}
-          <AvatarScene id={wardrobe.equipped.background} size={compact ? 190 : avatarSize}>
+          <AvatarScene id={wardrobe.equipped.background} size={compact ? 190 : avatarSize}
+            backgroundOpacity={wardrobe.equipped.background === 'porto-background' ? 0.55 : 1}>
             <AnimatedTraveler size={compact ? 190 : avatarSize} active={panel === null} {...look} />
           </AvatarScene>
         </View>
